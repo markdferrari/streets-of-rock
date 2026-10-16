@@ -33,3 +33,23 @@ describe('semantic projection', () => {
     expect(f.events.filter((event: any) => event.type === 'uiIntent')).toHaveLength(0);
   });
 });
+it('validates descriptor before invoking platform privilege and forwards one intent in order',()=>{
+ const calls:string[]=[];
+ const adapter=new BrowserAdapter({environment:()=>env,read:()=>null,write:()=>{},watch:()=>()=>{},activate:id=>calls.push(id)},'build');
+ adapter.initialize(json=>{if(JSON.parse(json).type==='uiIntent')calls.push('intent');});
+ adapter.publishUi(JSON.stringify({generation:1,controls:[{id:'play',role:'button',name:'Play',bounds:{x:20,y:20,width:100,height:44}}]}));
+ expect(adapter.intent(0,'play','activate')).toBe(false);expect(calls).toEqual([]);
+ adapter.intent(1,'play','activate');expect(calls).toEqual(['play','intent']);
+ adapter.publishUi(JSON.stringify({generation:2,controls:[{id:'play',role:'button',name:'Play',visible:false,bounds:{x:20,y:20,width:100,height:44}}]}));
+ expect(adapter.intent(2,'play','activate')).toBe(false);
+});
+import {PlatformGesture} from '../../web/semantics';
+it('rejects cancelled, dragged, outside and stale pointer gestures before privilege',()=>{
+ const gesture=new PlatformGesture();
+ gesture.begin(1,10,10,'a');expect(gesture.end(1,14,14,'a',true)).toBe(true);
+ expect(gesture.end(1,14,14,'a',true)).toBe(false);
+ gesture.begin(1,10,10,'a');gesture.move(1,19,10);expect(gesture.end(1,10,10,'a',true)).toBe(false);
+ gesture.begin(1,10,10,'a');gesture.cancel();expect(gesture.end(1,10,10,'a',true)).toBe(false);
+ gesture.begin(1,10,10,'a');expect(gesture.end(1,10,10,'b',true)).toBe(false);
+ gesture.begin(1,10,10,'a');expect(gesture.end(1,10,10,'a',false)).toBe(false);
+});

@@ -216,6 +216,7 @@ func render(delta: float) -> void:
  if next_key != screen.render_key: dispose_preview()
  var readiness_view: Dictionary = readiness.snapshot()
  readiness_view.diagnostics = bridge.mode == "diagnostics"
+ screen.pwa = bridge.pwa
  var changed: bool = screen.render(session, content, environment, settings, active_clock.elapsed(now()), tutorial.suggest(session.run) if not session.run.is_empty() else null, readiness_view)
  update_preview()
  sample_preview(delta)
@@ -277,7 +278,9 @@ func act(id: String) -> void:
   var character_id := id.trim_prefix("character-")
   effects(session.select({"type": "activate", "id": character_id, "ready": store.templates.has(character_id)}))
  elif id in ["light", "heavy", "dodge", "special"]: input_controller.request(id, -2)
- elif id == "back": session.select({"type": "back"})
+ elif id in ["install-help", "close-install-help", "dismiss-pwa"]: bridge.pwa_action(id)
+ elif id == "play": session.play()
+ elif id == "back": effects(session.back())
  elif id == "pause":
   effects(session.interrupt(now()))
   active_clock.pause(now())
@@ -322,12 +325,19 @@ func act(id: String) -> void:
   audio.apply_settings(settings)
  render(0)
 func browser_message(value: Dictionary) -> void:
- if value.type == "cacheStatus":
+ if value.type == "pwaStatus":
+  screen.render_key = ""
+ elif value.type == "cacheStatus":
   readiness.cache_status(value)
   screen.render_key = ""
  elif value.type == "updateWaiting":
   readiness.set_update_waiting(bool(value.get("waiting", false)))
   screen.render_key = ""
+ elif lifecycle.should_interrupt(str(value.type), environment) and value.type == "fullscreenExited":
+  effects(session.interrupt(now()))
+  clear_inputs()
+  active_clock.pause(now())
+  audio.set_running(false)
  elif value.type == "contextLost":
   lifecycle.lose_context()
   effects(session.interrupt(now()))

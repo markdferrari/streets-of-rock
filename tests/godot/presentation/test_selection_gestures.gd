@@ -13,6 +13,7 @@ func test_same_selection_refresh_preserves_in_flight_mouse_gesture_exactly_once(
  var content := Catalogue.new()
  assert_true(content.load_catalogue())
  var session := Session.new(content)
+ session.play()
  session.selection = {"step":"partner","focusedId":"crow","previewedId":"crow","fighterId":"cow","locked":false}
  var screen := Screen.new()
  add_child_autofree(screen)

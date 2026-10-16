@@ -1,3 +1,4 @@
+import {enterSelection} from './helpers/godot';
 import { test, expect } from '@playwright/test';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
@@ -12,7 +13,7 @@ test('verified cache launches offline and returning saved values survive reload'
     localStorage.setItem('streets-of-rock.best.v1', JSON.stringify({ schemaVersion: 1, bestSuccessfulMs: 43210 }));
     localStorage.setItem('streets-of-rock.tutorial.v1', JSON.stringify({ schemaVersion: 1, completed: ['movement', 'attack'] }));
   });
-  await page.setViewportSize({ width: 844, height: 390 }); await page.goto('/');
+  await page.setViewportSize({ width: 844, height: 390 }); await page.goto('/');await enterSelection(page);
   await expect.poll(() => readiness(page).then((state: any) => state?.runtime ?? 'loading'), { timeout: 60000 }).toBe('ready');
   await expect.poll(() => readiness(page).then((state: any) => state?.offline ?? 'loading'), { timeout: 60000 }).toBe('ready');
   await expect.poll(() => page.evaluate(() => (window as any).__sorTest.snapshot().settings.musicVolume)).toBe(0.4);
@@ -20,7 +21,7 @@ test('verified cache launches offline and returning saved values survive reload'
   await expect.poll(() => page.evaluate(() => (window as any).__sorTest?.snapshot()?.settings.screenShake),{timeout:60000}).toBe(false);
   expect(await page.evaluate(() => localStorage.getItem('streets-of-rock.best.v1'))).toContain('43210');
   await context.setOffline(true);
-  const cold = await context.newPage(); await cold.setViewportSize({ width: 844, height: 390 }); await cold.goto('/');
+  const cold = await context.newPage(); await cold.setViewportSize({ width: 844, height: 390 }); await cold.goto('/');await enterSelection(cold);
   await expect.poll(() => cold.locator('#semantics [data-control-id="character-cow"]').count(), { timeout: 60000 }).toBe(1);
   expect(await cold.evaluate(() => (window as any).__sorTest.snapshot().phase)).toBe('selecting');
   expect(await cold.evaluate(() => (window as any).__sorTest.snapshot().settings.effectsVolume)).toBe(0.6);
@@ -35,7 +36,7 @@ test('verified cache launches offline and returning saved values survive reload'
     }
     await cold.evaluate(()=>(window as any).__sorTest.command('victory'));
     await expect.poll(()=>cold.evaluate(()=>(window as any).__sorTest.snapshot().phase)).toBe('victory');
-    await cold.getByRole('button',{name:'Home',exact:true}).focus();await cold.keyboard.press('Enter');
+    await cold.getByRole('button',{name:'Home',exact:true}).focus();await cold.keyboard.press('Enter');await enterSelection(cold);
   }
   await context.setOffline(false);
 });

@@ -9,6 +9,14 @@ export function validateSemanticDescriptor(value: UiDescriptor): boolean {
   return true;
 }
 
+const platformActions=new Set(['play','enter-fullscreen','install-app']);
+export class PlatformGesture {
+ private source:{id:number;x:number;y:number;key:string;dragged:boolean}|null=null;
+ begin(id:number,x:number,y:number,key:string){if(!this.source)this.source={id,x,y,key,dragged:false};}
+ move(id:number,x:number,y:number){if(this.source?.id===id&&Math.hypot(x-this.source.x,y-this.source.y)>8)this.source.dragged=true;}
+ end(id:number,x:number,y:number,key:string,inside:boolean){this.move(id,x,y);const v=this.source;if(v?.id!==id)return false;this.source=null;return v.key===key&&!v.dragged&&inside;}
+ cancel(){this.source=null;}
+}
 export class SemanticProjection {
   private elements = new Map<string, HTMLElement>();
   private modal = false;
@@ -39,7 +47,19 @@ export class SemanticProjection {
           element.addEventListener('input', () => this.dispatch(descriptor.id, 'value', Number((element as HTMLInputElement).value)));
         } else if (descriptor.role === 'checkbox') {
           element.addEventListener('click', () => this.dispatch(descriptor.id, 'value', (element as HTMLButtonElement).getAttribute('aria-checked') !== 'true'));
-        } else if (descriptor.role === 'button') element.addEventListener('click', () => this.dispatch(descriptor.id, 'activate'));
+         } else if (descriptor.role === 'button') {
+          if(platformActions.has(descriptor.id)){
+            element.style.pointerEvents='auto';element.style.touchAction='none';
+            const gesture=new PlatformGesture();
+            const key=()=>element!.dataset.generation+':'+element!.style.cssText;
+            element.addEventListener('pointerdown',event=>{event.stopPropagation();if((element as HTMLButtonElement).disabled||event.button!==0)return;gesture.begin(event.pointerId,event.clientX,event.clientY,key());element!.setPointerCapture?.(event.pointerId);});
+            element.addEventListener('pointermove',event=>gesture.move(event.pointerId,event.clientX,event.clientY));
+            element.addEventListener('pointercancel',()=>gesture.cancel());
+            element.addEventListener('lostpointercapture',()=>gesture.cancel());
+            element.addEventListener('pointerup',event=>{event.stopPropagation();const r=element!.getBoundingClientRect();if(gesture.end(event.pointerId,event.clientX,event.clientY,key(),event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom))this.dispatch(descriptor.id,'activate');});
+            element.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(event.detail===0)this.dispatch(descriptor.id,'activate');});
+          }else element.addEventListener('click', () => this.dispatch(descriptor.id, 'activate'));
+        }
         element.addEventListener('focus', () => this.dispatch(descriptor.id, 'focus'));
         element.addEventListener('keydown', event => {
           if (descriptor.role === 'button' && ['Enter', ' '].includes(event.key)) { event.preventDefault(); event.stopImmediatePropagation(); if (!event.repeat) this.dispatch(descriptor.id, 'activate'); }
@@ -87,6 +107,7 @@ export class SemanticProjection {
   private focusable():HTMLElement[] {
     return [...this.elements.values()].filter(el=>!el.hidden&&!('disabled' in el&&(el as HTMLButtonElement).disabled)&&el.tabIndex>=0).sort((a,b)=>Number(a.dataset.focusOrder)-Number(b.dataset.focusOrder));
   }
+  dispose():void {for(const element of this.elements.values())element.remove();this.elements.clear();this.returnFocus.clear();}
   private trapTab(event: KeyboardEvent): void {
     const focusable = this.focusable();
     if (!focusable.length) { event.preventDefault(); return; }

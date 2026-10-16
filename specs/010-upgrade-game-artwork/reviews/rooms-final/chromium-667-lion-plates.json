@@ -166,7 +166,7 @@
       "anchorHeight": 1.75,
       "anchorX": 26,
       "aspect": 1.77866666666667,
-      "halfHeight": 6.27597802959674
+      "halfHeight": 6.25842548689982
     },
     "scenery": {
       "animations": 0,
@@ -214,8 +214,8 @@
       "meshes": 46,
       "ownedInstances": 4,
       "render": {
-        "draws": 67,
-        "primitives": 39194
+        "draws": 65,
+        "primitives": 39190
       },
       "rooms": [
         "dance-floor",
@@ -322,7 +322,7 @@
       "anchorHeight": 1.75,
       "anchorX": 44,
       "aspect": 1.77866666666667,
-      "halfHeight": 6.275634956748
+      "halfHeight": 6.25828933834957
     },
     "scenery": {
       "animations": 0,
@@ -478,7 +478,7 @@
       "anchorHeight": 1.75,
       "anchorX": 62,
       "aspect": 1.77866666666667,
-      "halfHeight": 6.28048779431035
+      "halfHeight": 6.26123530902392
     },
     "scenery": {
       "animations": 0,

@@ -1,7 +1,8 @@
+import {enterSelection} from './helpers/godot';
 import {test,expect} from '@playwright/test';
 import {game,canvasControl,selectDuo} from './helpers/godot';
 test('bundled artwork credits return safely to Home and paused settings',async({page})=>{
- await page.setViewportSize({width:667,height:375});await page.goto('/');
+ await page.setViewportSize({width:667,height:375});await page.goto('/');await enterSelection(page);
  await expect.poll(()=>game(page).then(s=>s?.phase)).toBe('selecting');
  const selection=(await game(page)).selection;
  await canvasControl(page,'artwork-credits');

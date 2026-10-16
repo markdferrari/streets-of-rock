@@ -1,6 +1,7 @@
+import {defaultPwa,PwaController,type PwaState} from './pwa';
 export type Environment={width:number;height:number;dpr:number;safeInsets:{top:number;right:number;bottom:number;left:number};visible:boolean;focused:boolean;portrait:boolean;reducedMotion:boolean};
 export type UiDescriptor={id:string;role:'button'|'slider'|'checkbox'|'heading'|'meter'|'dialog';name:string;text?:string;disabled?:boolean;pressed?:boolean;focused?:boolean;value?:number;min?:number;max?:number;focusOrder?:number;liveRegion?:'off'|'polite'|'assertive';visible?:boolean;bounds:{x:number;y:number;width:number;height:number};};
-export type BrowserHost={environment():Environment;read(key:string):string|null;write(key:string,value:string):void;watch(callback:()=>void,onCancel?:(indices:number[])=>void):()=>void;render?(generation:number,descriptors:UiDescriptor[],intent:(id:string,kind:string,value?:unknown)=>void):void;};
+export type BrowserHost={environment():Environment;read(key:string):string|null;write(key:string,value:string):void;watch(callback:()=>void,onCancel?:(indices:number[])=>void):()=>void;pwa?():PwaState;activate?(id:string):void;dispose?():void;render?(generation:number,descriptors:UiDescriptor[],intent:(id:string,kind:string,value?:unknown)=>void):void;};
 import { SemanticProjection, validateSemanticDescriptor } from './semantics';
 const keys=['sor.settings.v1','streets-of-rock.best.v1','streets-of-rock.tutorial.v1'];
 export class BrowserAdapter {
@@ -18,17 +19,18 @@ export class BrowserAdapter {
  }
  initialize(callback:(json:string)=>void,version=1){
   if(version!==this.apiVersion)throw new Error('Unsupported browser protocol');
-  const environment=this.environment();this.dispose();this.callback=callback;
+  const environment=this.environment();this.unwatch?.();this.unwatch=null;this.callback=callback;
   for(const value of this.pendingStatus.values())callback(JSON.stringify(value));this.pendingStatus.clear();
   this.unwatch=this.host.watch(()=>{this.emit({type:'environment',environment:this.environment()});},indices=>this.emit({type:'touchCancel',indices}));
-  return {apiVersion:this.apiVersion,environment,buildId:this.buildId,mode:this.mode,stored:Object.fromEntries(keys.map(key=>[key,this.readStored(key)]))};
+  return {apiVersion:this.apiVersion,environment,pwa:this.host.pwa?.()??defaultPwa(),buildId:this.buildId,mode:this.mode,stored:Object.fromEntries(keys.map(key=>[key,this.readStored(key)]))};
  }
  initializeJson(callback:(json:string)=>void,version=1):string{return JSON.stringify(this.initialize(callback,version));}
  private emit(value:unknown):void{
   if(this.callback){this.callback(JSON.stringify(value));return;}
-  if(value&&typeof value==='object'&&['cacheStatus','updateWaiting'].includes(String((value as {type?:unknown}).type)))this.pendingStatus.set(String((value as {type:string}).type),value);
+  if(value&&typeof value==='object'&&['cacheStatus','updateWaiting','pwaStatus'].includes(String((value as {type?:unknown}).type)))this.pendingStatus.set(String((value as {type:string}).type),value);
  }
  notify(type:string,detail:Record<string,unknown>={}):void{this.emit({...detail,type});}
+ pwaAction(id:string):void{if(['install-help','close-install-help','dismiss-pwa'].includes(id))this.host.activate?.(id);}
  readStored(key:string){
   if(!keys.includes(key))return {ok:false,error:'Key is not allowlisted',value:null};
   try{return {ok:true,value:this.host.read(key)};}catch{return {ok:false,error:'Storage unavailable',value:null};}
@@ -50,18 +52,22 @@ export class BrowserAdapter {
  }
  intent(generation:number,id:string,kind:string,value?:unknown):boolean {
   const control=this.controls.get(id);
-  if(!this.callback||generation!==this.generation||!control||control.disabled||!['focus','activate','key','value'].includes(kind))return false;
+  if(!this.callback||generation!==this.generation||!control||control.disabled||control.visible===false||!['focus','activate','key','value'].includes(kind))return false;
   if(kind==='value'&&(typeof value!=='number'||!Number.isFinite(value)||control.min!==undefined&&value<control.min||control.max!==undefined&&value>control.max))return false;
+  if(kind==='activate')this.host.activate?.(id);
   this.emit({type:'uiIntent',generation,id,kind,...value===undefined?{}:{value}});return true;
  }
  dispose():void{this.unwatch?.();this.unwatch=null;this.callback=null;}
 }
 export function installBrowser(win:Window,doc:Document,buildId:string,mode='release'):BrowserAdapter {
  let adapter:BrowserAdapter;
+ const pending:{type:string;detail:Record<string,unknown>}[]=[];
+ const pwa=new PwaController(win,doc,(type,detail)=>{if(adapter)adapter.notify(type,detail);else pending.push({type,detail});});
  const probe=doc.createElement('div');probe.style.cssText='position:fixed;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';doc.body.append(probe);
  let focused=doc.hasFocus();
  const layer=doc.getElementById('semantics')!;let dispatch:(id:string,kind:string,value?:unknown)=>void=()=>{};let projection:SemanticProjection;
  const host:BrowserHost={
+  pwa:()=>pwa.snapshot(),activate:id=>pwa.activate(id),
   environment:()=>{const style=win.getComputedStyle(probe);return {width:win.innerWidth,height:win.innerHeight,dpr:Math.min(win.devicePixelRatio||1,1.5),safeInsets:{top:parseFloat(style.paddingTop)||0,right:parseFloat(style.paddingRight)||0,bottom:parseFloat(style.paddingBottom)||0,left:parseFloat(style.paddingLeft)||0},visible:doc.visibilityState!=='hidden',focused,portrait:win.innerHeight>win.innerWidth,reducedMotion:win.matchMedia('(prefers-reduced-motion: reduce)').matches};},
   read:key=>win.localStorage.getItem(key),write:(key,value)=>win.localStorage.setItem(key,value),
   watch:(callback,onCancel)=>{
@@ -70,7 +76,8 @@ export function installBrowser(win:Window,doc:Document,buildId:string,mode='rele
    const touchCancel:EventListener=event=>onCancel?.(Array.from((event as TouchEvent).changedTouches,touch=>touch.identifier));
    const canvas=doc.querySelector('canvas')!;
    const contextListeners:[EventTarget,string,EventListener,boolean?][]=[[canvas,'webglcontextlost',event=>{event.preventDefault();adapter.notify('contextLost');},true],[canvas,'webglcontextrestored',()=>adapter.notify('contextRestored'),true]];
-   const listeners:[EventTarget,string,EventListener,boolean?][]=[[canvas,'touchcancel',touchCancel,true],[doc,'visibilitychange',callback],[win,'focus',focus],[win,'blur',blur],[win,'resize',resize],[win,'orientationchange',resize],[win.matchMedia('(prefers-reduced-motion: reduce)'),'change',callback]];
+   const listeners:[EventTarget,string,EventListener,boolean?][]=[[canvas,'touchcancel',touchCancel,true],[doc,'visibilitychange',callback],[win,'focus',focus],[win,'blur',blur],[win,'resize',resize],[win,'orientationchange',resize],[doc,'fullscreenchange',resize],[win.matchMedia('(prefers-reduced-motion: reduce)'),'change',callback]];
+   if(win.visualViewport)listeners.push([win.visualViewport,'resize',resize]);
    for(const [target,event,listener,capture] of [...listeners,...contextListeners])target.addEventListener(event,listener,capture);
    return()=>{for(const [target,event,listener,capture] of [...listeners,...contextListeners])target.removeEventListener(event,listener,capture);};
   },
@@ -78,5 +85,8 @@ export function installBrowser(win:Window,doc:Document,buildId:string,mode='rele
  };
  projection=new SemanticProjection(layer,(id,kind,value)=>dispatch(id,kind,value));
  adapter=new BrowserAdapter(host,buildId,mode);
+ for(const item of pending)adapter.notify(item.type,item.detail);
+ const originalDispose=adapter.dispose.bind(adapter);
+ adapter.dispose=()=>{originalDispose();pwa.dispose();projection.dispose();probe.remove();};
  return adapter;
 }

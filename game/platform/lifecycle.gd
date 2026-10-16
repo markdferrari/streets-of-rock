@@ -14,3 +14,6 @@ func restore_context() -> void:
 func fail_context_restore() -> void:
  context_lost = true
  reload_required = true
+
+func should_interrupt(event_type: String, environment: Dictionary) -> bool:
+ return event_type == "fullscreenExited" or (event_type == "environment" and not safe(environment))

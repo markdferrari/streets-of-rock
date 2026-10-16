@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { sha256 } from './setup';
 import {generateCredits} from '../art/credits';
 import {partitionEntries,auditArtDelivery} from '../art/delivery';
+export function iconFiles():string[]{return files('public/assets/icons').filter(p=>/\.(svg|png)$/.test(p));}
+export function pwaManifest(){return {id:'/',name:'Streets of Rock',short_name:'Streets of Rock',start_url:'/',scope:'/',display:'fullscreen',orientation:'landscape',background_color:'#0c0b12',theme_color:'#0c0b12',icons:[{src:'/assets/icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:'/assets/icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:'/assets/icons/icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'},{src:'/assets/icons/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'},{src:'/assets/icons/icon-maskable.svg',sizes:'any',type:'image/svg+xml',purpose:'maskable'}]};}
 export type Mode='release'|'test'|'diagnostics';
 export function modeConfig(mode:Mode):{preset:string;dir:string;debug:boolean} {
  const modes={release:{preset:'Web Release',dir:'dist',debug:false},test:{preset:'Web Test',dir:'dist-test',debug:true},diagnostics:{preset:'Web Diagnostics',dir:'dist-diagnostics',debug:false}};
@@ -134,15 +136,15 @@ export async function exportWeb(mode:Mode='release',cap=16*1024*1024,outputDir?:
  const stock=JSON.parse(readFileSync(`.tools/godot/${lock.version}/engine-${config.debug?'debug':'release'}.json`,'utf8')) as Record<string,string>;
  const staged=files(join(stage,'raw')).filter(p=>!p.endsWith('.html')&&!p.endsWith('.png'));
  const payload=Object.fromEntries(staged.map(p=>[basename(p),sha256(readFileSync(p))]));payload['browser.js']=sha256(readFileSync(join(stage,'browser.js')));
- const shellTemplate=readFileSync('web/shell.html','utf8');const manifest={id:'/',name:'Streets of Rock',short_name:'Streets of Rock',start_url:'/',scope:'/',display:'standalone',orientation:'landscape',background_color:'#0c0b12',theme_color:'#0c0b12',icons:[{src:'/assets/icons/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'},{src:'/assets/icons/icon-maskable.svg',sizes:'any',type:'image/svg+xml',purpose:'maskable'}]};
+ const shellTemplate=readFileSync('web/shell.html','utf8');const manifest=pwaManifest();
  const rawHtml=readFileSync(join(stage,'raw/sor.html'),'utf8');const engineConfig=JSON.parse(rawHtml.match(/const GODOT_CONFIG = (\{[^\n]+\});/)?.[1]??rawHtml.match(/var GODOT_CONFIG = (\{[^\n]+\});/)?.[1]??'{}');
- const buildId=buildIdentity({mode,engine:lock,payload,packOrder:packs,browser:{shell:sha256(shellTemplate),manifest:sha256(JSON.stringify(manifest)),icons:files('public/assets/icons').filter(p=>p.endsWith('.svg')).map(p=>[basename(p),sha256(readFileSync(p))])}});
+ const buildId=buildIdentity({mode,engine:lock,payload,packOrder:packs,browser:{shell:sha256(shellTemplate),manifest:sha256(JSON.stringify(manifest)),icons:iconFiles().map(p=>[basename(p),sha256(readFileSync(p))])}});
  const dir=config.dir,prefix=`releases/${buildId}`;rmSync(dir,{recursive:true,force:true});mkdirSync(join(dir,prefix),{recursive:true});writeFileSync(join(dir,'.gdignore'),'');
  for(const p of staged)cpSync(p,join(dir,prefix,basename(p)));cpSync(join(stage,'browser.js'),join(dir,prefix,'browser.js'));
  const boot={buildId,inventoryUrl:`${prefix}/asset-inventory.json`,executable:`${prefix}/sor`,packs,config:engineConfig,mode};
  const shell=shellTemplate.replace('__SOR_BOOT__',JSON.stringify(boot)).replace('__ENGINE_SCRIPT__',`${prefix}/sor.js`).replace('__BROWSER_SCRIPT__',`${prefix}/browser.js`);
  writeFileSync(join(dir,'index.html'),shell);writeFileSync(join(dir,prefix,'index.html'),shell);writeFileSync(join(dir,'manifest.webmanifest'),JSON.stringify(manifest));
- mkdirSync(join(dir,'assets/icons'),{recursive:true});for(const p of files('public/assets/icons').filter(p=>p.endsWith('.svg')))cpSync(p,join(dir,'assets/icons',basename(p)));
+ mkdirSync(join(dir,'assets/icons'),{recursive:true});for(const p of iconFiles())cpSync(p,join(dir,'assets/icons',basename(p)));
  const engineFingerprints:Record<string,string>={};
  const entries=files(dir).map(p=>{const url=p.slice(dir.length+1),bytes=readFileSync(p),digest=sha256(bytes);const engine=Object.values(stock).includes(digest);if(engine)engineFingerprints[url]=digest;return {url,sha256:digest,bytes:bytes.length,category:engine?'engine' as const:'content' as const};});
  const inventory:FoundationInventory={schemaVersion:1,buildId,mode,engine:{version:lock.version,templateSha256:lock.templates.sha256},entrypoint:'index.html',packMountOrder:packs.map(pack=>`${prefix}/${pack}`),entries};auditFoundationInventory(inventory,engineFingerprints);

@@ -42,3 +42,15 @@ func test_audio_uses_one_stream_and_eight_reusable_voices_and_preserves_pause() 
  audio.retry(false)
  assert_true(audio.music.stream_paused)
  audio.free()
+
+func test_editor_has_safe_nonbrowser_pwa_defaults() -> void:
+ var editor = load("res://game/platform/editor_platform.gd").new()
+ assert_eq(editor.pwa_state().launchMode, "editor")
+ assert_false(editor.pwa_state().fullscreenSupported)
+
+func test_fullscreen_exit_interrupts_but_fullscreen_is_not_required_for_resume() -> void:
+ var lifecycle := Lifecycle.new()
+ var env := {"visible":true,"focused":true,"portrait":false}
+ assert_true(lifecycle.should_interrupt("fullscreenExited", env))
+ assert_false(lifecycle.should_interrupt("pwaStatus", env))
+ assert_true(lifecycle.safe(env), "tab fallback remains playable")

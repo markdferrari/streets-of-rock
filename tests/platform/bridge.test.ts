@@ -42,3 +42,9 @@ it('forwards native touch cancellation without translating actions or guessing p
  adapter.initialize(json=>events.push(JSON.parse(json)));cancel?.([7]);
  expect(events).toEqual([{type:'touchCancel',indices:[7]}]);
 });
+it('snapshots PWA state and queues only the latest status before initialization',()=>{
+ const f=fixture();f.adapter.notify('pwaStatus',{pwa:{launchMode:'browser'}});f.adapter.notify('pwaStatus',{pwa:{launchMode:'standalone'}});
+ const snapshot=f.adapter.initialize(json=>f.events.push(JSON.parse(json)));
+ expect(snapshot).toHaveProperty('pwa');
+ expect(f.events).toEqual([{type:'pwaStatus',pwa:{launchMode:'standalone'}}]);
+});

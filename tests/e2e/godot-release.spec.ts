@@ -1,15 +1,16 @@
+import {enterSelection} from './helpers/godot';
 import {test,expect} from '@playwright/test';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
-test('plain HTTP LAN origin boots and plays without secure audio or service workers',async({page,browserName})=>{
+test('plain HTTP LAN origin boots and plays without secure audio or service workers',async({page,browserName,baseURL})=>{
  test.skip(browserName!=='chromium','Chromium checks the actual insecure-origin capabilities.');
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{if(/SCRIPT ERROR|^ERROR:|addModule/.test(message.text()))errors.push(message.text());});
  await page.route('http://sor-lan.test/**',async route=>{
   const url=new URL(route.request().url());
-  const response=await page.request.get(`http://127.0.0.1:4182${url.pathname}${url.search}`);
+  const response=await page.request.get(`${baseURL}${url.pathname}${url.search}`);
   await route.fulfill({response});
  });
- await page.setViewportSize({width:844,height:390});await page.goto('http://sor-lan.test/');
+ await page.setViewportSize({width:844,height:390});await page.goto('http://sor-lan.test/');await enterSelection(page);
  expect(await page.evaluate(()=>window.isSecureContext)).toBe(false);
  await expect(page.locator('#boot')).toBeHidden({timeout:20000});
  for(const name of ['Cow','Cow','Crow','Crow']){await page.getByRole('button',{name,exact:true}).focus();await page.keyboard.press('Enter');}
@@ -19,7 +20,7 @@ test('plain HTTP LAN origin boots and plays without secure audio or service work
  expect(errors).toEqual([]);
 });
 for(const fixture of ['enemy-art','hero-animation'])test(`actual Release ignores ${fixture} and cannot register test or diagnostics hooks`,async({page})=>{
- const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/SCRIPT ERROR|^ERROR:/.test(m.text()))errors.push(m.text());});await page.goto(`/?test=1&diagnostics=1&fixture=${fixture}`);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/SCRIPT ERROR|^ERROR:/.test(m.text()))errors.push(m.text());});await page.goto(`/?test=1&diagnostics=1&fixture=${fixture}`);await enterSelection(page);
  await expect(page.locator('#boot')).toBeHidden({timeout:60000});
  expect(await page.evaluate(()=>[typeof (window as any).__sorTest,typeof (window as any).__sorDiagnostics,typeof (window as any).__sorArtPilot,typeof (window as any).__sorHeroReview])).toEqual(['undefined','undefined','undefined','undefined']);
  for(const name of ['Cow','Cow','Crow','Crow']){await page.getByRole('button',{name,exact:true}).focus();await page.keyboard.press('Enter');}
@@ -31,7 +32,7 @@ for(const fixture of ['enemy-art','hero-animation'])test(`actual Release ignores
 });
 test('Web Diagnostics downloads a bounded structured report after active gameplay',async({page,browserName})=>{
  test.skip(process.env.SOR_RELEASE_DIR!=='dist-diagnostics','Requires the isolated Web Diagnostics export.');
- await page.setViewportSize({width:844,height:390});await page.goto('/');
+ await page.setViewportSize({width:844,height:390});await page.goto('/');await enterSelection(page);
  await expect(page.locator('#boot')).toBeHidden({timeout:60000});
  for(const name of ['Lion','Lion','Plates','Plates']){await page.getByRole('button',{name,exact:true}).focus();await page.keyboard.press('Enter');}
  await expect(page.getByRole('button',{name:'Pause',exact:true})).toBeEnabled({timeout:10000});

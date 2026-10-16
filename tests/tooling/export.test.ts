@@ -94,3 +94,10 @@ it('rejects retained donor sources and review fixtures at the actual release own
  expect(()=>auditExportPath('res://assets/characters/cow-crow/runtime/cow.glb','release')).not.toThrow();
  expect(()=>auditExportPath('res://tests/godot/fixtures/hero-animation/review.gd','test')).not.toThrow();
 });
+it('ships mobile raster installation icons with fullscreen preference and stable application identity',async()=>{
+ const {pwaManifest,iconFiles}=await import('../../scripts/godot/export');
+ const manifest=pwaManifest();expect(manifest).toMatchObject({id:'/',start_url:'/',scope:'/',display:'fullscreen'});
+ expect(manifest.icons).toEqual(expect.arrayContaining([expect.objectContaining({sizes:'192x192',type:'image/png'}),expect.objectContaining({sizes:'512x512',type:'image/png'})]));
+ expect(iconFiles()).toContain('public/assets/icons/apple-touch-icon.png');
+ const {readFileSync}=await import('node:fs');for(const icon of iconFiles().filter(p=>p.endsWith('.png'))){const bytes=readFileSync(icon);expect(bytes.subarray(1,4).toString()).toBe('PNG');}
+});

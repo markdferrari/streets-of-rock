@@ -1,3 +1,4 @@
+import {enterSelection} from './helpers/godot';
 import {test,expect} from '@playwright/test';
 import {game,canvasControl,selectDuo} from './helpers/godot';
 for(const [fighter,partner] of [['cow','crow'],['crow','lion'],['lion','plates'],['plates','cow']])test(`${fighter}/${partner} repairs failed hero readiness with locked duo and truthful cache`,async({page})=>{
@@ -12,7 +13,7 @@ for(const [fighter,partner] of [['cow','crow'],['crow','lion'],['lion','plates']
  expect((await game(page)).run.duo).toEqual({fighterId:fighter,partnerId:partner});
 });
 test('reduced-motion preview stays still and terminal interruptions require Resume',async({page})=>{
- await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});await page.goto('/');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});await page.goto('/');await enterSelection(page);
  await expect.poll(()=>game(page).then(s=>s?.phase)).toBe('selecting');
  await canvasControl(page,'character-lion');
  const preview=(await game(page)).heroPreview;expect(preview.characterId).toBe('lion');
@@ -30,10 +31,10 @@ test('reduced-motion preview stays still and terminal interruptions require Resu
 test('verified cached hero motion and source credits survive cold offline roles and retry',async({page,context,browserName})=>{
  test.setTimeout(180000);
  test.skip(browserName==='webkit','Physical Safari cold offline acceptance remains required.');
- await page.setViewportSize({width:844,height:390});await page.goto('/');
+ await page.setViewportSize({width:844,height:390});await page.goto('/');await enterSelection(page);
  await expect.poll(()=>game(page).then(s=>s?.readiness.offline),{timeout:60000}).toBe('ready');
  await context.setOffline(true);
- const cold=await context.newPage();await cold.setViewportSize({width:844,height:390});await cold.goto('/');
+ const cold=await context.newPage();await cold.setViewportSize({width:844,height:390});await cold.goto('/');await enterSelection(cold);
  await expect.poll(()=>game(cold).then(s=>s?.phase),{timeout:60000}).toBe('selecting');
  await canvasControl(cold,'artwork-credits');await expect(cold.getByRole('heading')).toContainText('Universal Animation Library');await canvasControl(cold,'close-credits');
  for(const [fighter,partner] of [['cow','crow'],['crow','lion'],['lion','plates'],['plates','cow']]){

@@ -2,7 +2,7 @@ extends RefCounted
 const Selection = preload("res://game/app/selection.gd")
 const Clocks = preload("res://game/app/clocks.gd")
 const State = preload("res://game/simulation/run_state.gd")
-var phase: String = "selecting"
+var phase: String = "home"
 var generation: int = 0
 var selection: Dictionary
 var duo: Dictionary = {}
@@ -14,6 +14,12 @@ var content: RefCounted
 func _init(catalogue: RefCounted) -> void:
  content = catalogue
  selection = Selection.initial(content.roster)
+func play() -> void:
+ if phase == "home": phase = "selecting"
+func back() -> Array:
+ if phase != "selecting": return []
+ if selection.step == "partner": return select({"type":"back"})
+ return home()
 func select(event: Dictionary) -> Array:
  if phase != "selecting": return []
  var update := Selection.reduce(selection, event, content.roster)
@@ -78,7 +84,7 @@ func retry() -> Array:
  return prepare() if phase in ["error", "victory", "defeat"] and not duo.is_empty() else []
 func home() -> Array:
  generation += 1
- phase = "selecting"
+ phase = "home"
  selection = Selection.initial(content.roster)
  duo = {}
  run = {}

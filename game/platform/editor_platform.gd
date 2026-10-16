@@ -13,3 +13,6 @@ func write_stored(key: String, value: String) -> bool:
  if not key in KEYS: return false
  values[key] = value
  return true
+
+func pwa_state() -> Dictionary:
+ return {"launchMode":"editor", "fullscreenSupported":false, "fullscreenActive":false, "installAvailability":"manual-help", "guidance":"", "help":""}

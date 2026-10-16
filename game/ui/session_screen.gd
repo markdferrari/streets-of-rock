@@ -13,6 +13,7 @@ var render_key: String = ""
 var state_key: String = ""
 var modal: bool = false
 var credits_open: bool = false
+var pwa: Dictionary = {}
 var focused_id: String = ""
 func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
 func clear_ui() -> void:
@@ -25,6 +26,7 @@ func clear_ui() -> void:
  control_bounds.clear()
 func label(id: String, text: String, rect: Rect2, font_size: int = 18, color: Color = Color("f5e5c6")) -> void:
  var node := Label.new()
+ if id in ["install-text", "pwa-guidance", "rotate-device"]: node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  node.text = text
  node.position = rect.position
  node.size = rect.size
@@ -62,6 +64,7 @@ func button(id: String, text: String, rect: Rect2, disabled: bool = false, press
   node.expand_icon = true
   node.add_theme_constant_override("icon_max_width", int(rect.size.x * 0.55))
  add_child(node)
+ if OS.has_feature("web") and id in ["play", "enter-fullscreen", "install-app"]: physical = false
  if physical: node.pressed.connect(func() -> void: action.emit(id))
  controls[id] = node
  control_bounds[id] = {"x": rect.position.x, "y": rect.position.y, "width": rect.size.x, "height": rect.size.y}
@@ -76,7 +79,7 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
  var width: float = environment.width
  var height: float = environment.height
  if session.phase == "selecting" and not modal: focused_id = "character-" + str(session.selection.focusedId)
- var key: String = str([session.phase, session.selection, width, height, environment.safeInsets, modal, credits_open])
+ var key: String = str([session.phase, session.selection, width, height, environment.safeInsets, modal, credits_open, pwa])
  var changed: bool = key != render_key
  var pending_gestures: Dictionary = {}
  if changed:
@@ -90,7 +93,18 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
   clear_ui()
   render_key = key
   state_key = key
-  if session.phase == "selecting":
+  if session.phase == "home":
+   var left: float = float(environment.safeInsets.left) + 20.0
+   var top: float = float(environment.safeInsets.top) + 20.0
+   var usable: float = width - left - float(environment.safeInsets.right) - 20.0
+   label("brand", "STREETS OF ROCK", Rect2(left, top, usable, 48), 30, Color("f8bb54"))
+   button("play", "Play", Rect2(width * 0.35, height * 0.32, width * 0.3, 54), environment.get("portrait", false))
+   button("settings", "Settings", Rect2(left, top + 62, 150, 44))
+   button("artwork-credits", "Artwork Credits", Rect2(left, top + 112, 150, 44))
+   if pwa.get("launchMode", "editor") != "editor" and pwa.get("installAvailability", "manual-help") != "installed":
+    button("install-help", "Installation help", Rect2(width * 0.35, height * 0.32 + 66, width * 0.3, 44))
+    if pwa.get("installAvailability") == "offer-available": button("install-app", "Install app", Rect2(width * 0.35, height * 0.32 + 116, width * 0.3, 44))
+  elif session.phase == "selecting":
    label("brand", "STREETS OF ROCK", Rect2(20, 12, width - 40, 32), 22, Color("f8bb54"))
    label("title", Selection.title(session.selection), Rect2(20, 48, width - 40, 42), 26)
    if session.selection.step == "partner": label("role", "AI-controlled companion · Your Chieftain: " + content.definitions[session.selection.fighterId].displayName, Rect2(20, 92, width - 40, 32), 15)
@@ -108,7 +122,7 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
    button("artwork-credits", "Artwork Credits", Rect2(width - 280, height - 54, 160, 44))
    button("settings", "Settings", Rect2(width - 110, height - 54, 100, 44))
    if readiness.get("waitingUpdate", false): label("update-ready", "Update ready · Close all game windows and reopen", Rect2(18, height - 46, width - 220, 34), 13, Color("f8bb54"))
-   if session.selection.step == "partner": button("back", "Back", Rect2(20, height - 54, 90, 44))
+   button("back", "Back", Rect2(20, height - 54, 90, 44))
   else:
    var bounds := Hud.bounds(width, height, environment.safeInsets)
    label("health", "", Rect2(12 + environment.safeInsets.left, 8 + environment.safeInsets.top, width - 140, 64), 15)
@@ -173,6 +187,24 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
  if modal:
   if labels.has("music"): labels.music.text = "Music " + str(round(settings.musicVolume * 100)) + "%"
   if labels.has("effects"): labels.effects.text = "Effects " + str(round(settings.effectsVolume * 100)) + "%"
+ if changed and not credits_open:
+  var platform_mode: bool = pwa.get("launchMode", "editor") == "browser"
+  if platform_mode and pwa.get("fullscreenSupported", false) and not pwa.get("fullscreenActive", false) and (session.phase in ["home", "paused"] or modal):
+   button("enter-fullscreen", "Enter fullscreen", Rect2(width - 200 - float(environment.safeInsets.right), 12 + float(environment.safeInsets.top), 180, 44))
+  var guidance: String = pwa.get("guidance", "")
+  if guidance == "install-help":
+   clear_ui()
+   var help_left: float = 20 + float(environment.safeInsets.left)
+   var help_width: float = width - help_left - 20 - float(environment.safeInsets.right)
+   label("install-title", "Install Streets of Rock", Rect2(help_left, 20, help_width, 38), 24)
+   label("install-text", pwa.get("help", ""), Rect2(help_left, 70, help_width, height - 145), 18)
+   labels["install-text"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   descriptors.append({"id":"install-instructions", "role":"heading", "name":pwa.get("help", ""), "bounds":{"x":help_left,"y":70.0,"width":help_width,"height":height-145}})
+   button("close-install-help", "Close installation help", Rect2(help_left, height - 64 - float(environment.safeInsets.bottom), 240, 44))
+  elif not guidance.is_empty() and session.phase in ["home", "selecting", "paused"] and not modal:
+   label("pwa-guidance", guidance, Rect2(20 + float(environment.safeInsets.left), height - 100 - float(environment.safeInsets.bottom), width * 0.32 - float(environment.safeInsets.left), 40), 13)
+   labels["pwa-guidance"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   button("dismiss-pwa", "Dismiss message", Rect2(width * 0.34, height - 100 - float(environment.safeInsets.bottom), width * 0.18, 44))
  if credits_open and changed:
   for child in get_children():
    child.hide()
@@ -190,6 +222,10 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
   descriptors.append({"id":"credits-dialog","role":"dialog","name":"Artwork Credits","bounds":{"x":left,"y":top,"width":usable,"height":height-top}})
   descriptors.append({"id":"credits-text","role":"heading","name":text,"focusOrder":-1,"bounds":{"x":left,"y":top+42,"width":usable,"height":height-top-110}})
   button("close-credits","Back",Rect2(left,height-58-environment.safeInsets.bottom,120,48))
+ if environment.get("portrait", false) and changed:
+  label("rotate-device", "Rotate your device to landscape", Rect2(20 + float(environment.safeInsets.left), height * 0.7, width - 40 - float(environment.safeInsets.left) - float(environment.safeInsets.right), 70), 22)
+  labels["rotate-device"].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+  descriptors.append({"id":"rotate-prompt", "role":"heading", "name":"Rotate your device to landscape", "bounds":{"x":20.0,"y":height*0.7,"width":width-40,"height":70.0}})
  for id in pending_gestures:
   if controls.has(id) and not controls[id].disabled and controls[id].get_global_rect() == pending_gestures[id].bounds:
    controls[id].sources = pending_gestures[id].sources

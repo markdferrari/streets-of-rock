@@ -5,7 +5,7 @@
   "description": "A steady, powerful fighter.",
   "fightingStyle": "Balanced power",
   "player": {
-    "maxHp": 500,
+    "maxHp": 800,
     "moveSpeed": 3.2,
     "light": [
       { "windupTicks": 8, "activeTicks": 6, "recoveryTicks": 14, "damage": 12, "range": 1.3, "depthTolerance": 0.45, "knockback": 0 },
@@ -16,6 +16,6 @@
     "dodge": { "durationTicks": 18, "speed": 6, "invulnerabilityTicks": 12, "cooldownTicks": 54 },
     "special": { "kind": "areaStrike", "windupTicks": 6, "activeTicks": 6, "recoveryTicks": 21, "damage": 60, "range": 2, "depthTolerance": 2, "knockback": 1.5 }
   },
-  "partner": { "maxHp": 500, "moveSpeed": 3.2, "catchUpSpeed": 4.5, "supportDamage": 8, "supportCooldownTicks": 54, "animationKey": "cow-support" },
+  "partner": { "maxHp": 800, "moveSpeed": 3.2, "catchUpSpeed": 4.5, "supportDamage": 8, "supportCooldownTicks": 54, "animationKey": "cow-support" },
   "presentation": { "modelKey": "cow", "portraitKey": "cow", "animationSetKey": "cow", "soundSetKey": "cow", "specialLabel": "Bovine Spin" }
 }

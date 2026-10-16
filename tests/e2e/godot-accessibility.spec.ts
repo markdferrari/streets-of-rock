@@ -1,9 +1,10 @@
+import {enterSelection} from './helpers/godot';
 import { test, expect } from '@playwright/test';
 const snapshot = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__sorTest.snapshot());
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/');
+  await page.goto('/');await enterSelection(page);
   await expect(page.locator('canvas')).toBeVisible();
   await expect.poll(() => page.locator('#semantics [data-control-id="character-cow"]').count(), { timeout: 60000 }).toBe(1);
 });

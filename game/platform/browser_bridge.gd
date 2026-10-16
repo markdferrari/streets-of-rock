@@ -5,12 +5,14 @@ var adapter: Variant
 var editor_adapter: RefCounted
 var callback: JavaScriptObject
 var environment: Dictionary = {}
+var pwa: Dictionary = {"launchMode":"editor", "fullscreenSupported":false}
 var mode: String = "editor"
 
 func initialize() -> bool:
  if not OS.has_feature("web"):
   editor_adapter = EditorPlatform.new()
   environment = editor_adapter.environment()
+  pwa = editor_adapter.pwa_state()
   mode = "editor"
   return true
  adapter = JavaScriptBridge.get_interface("SorBrowser")
@@ -21,6 +23,7 @@ func initialize() -> bool:
  if not snapshot is Dictionary or snapshot.get("apiVersion") != 1:
   return false
  environment = snapshot.environment
+ pwa = snapshot.get("pwa", {})
  mode = str(snapshot.get("mode", "editor"))
  return true
 
@@ -30,6 +33,7 @@ func _on_message(arguments: Array) -> void:
   return
  if value.get("type") == "environment":
   environment = value.environment
+ if value.get("type") == "pwaStatus": pwa = value.pwa
  message.emit(value)
 
 func publish_ui(generation: int, controls: Array) -> void:
@@ -64,3 +68,6 @@ func dispose() -> void:
  editor_adapter = null
  callback = null
  adapter = null
+
+func pwa_action(id: String) -> void:
+ if adapter != null: adapter.pwaAction(id)

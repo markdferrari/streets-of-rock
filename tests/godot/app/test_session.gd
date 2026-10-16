@@ -9,6 +9,7 @@ func before_each() -> void:
  content = Catalogue.new()
  assert_true(content.load_catalogue())
 func choose(session: RefCounted) -> void:
+ session.play()
  for id in ["cow", "cow", "crow", "crow"]: session.select({"type": "activate", "id": id, "ready": true})
 func test_two_step_selection_focus_no_preview_duplicate_and_back() -> void:
  var initial := Selection.initial(content.roster)
@@ -54,7 +55,7 @@ func test_generation_safe_readiness_interrupt_partial_countdown_retry_and_home()
  session.failed(2, "Missing required model: retry")
  assert_eq(session.phase, "error")
  session.home()
- assert_eq(session.phase, "selecting")
+ assert_eq(session.phase, "home")
  assert_true(session.duo.is_empty())
  assert_false(session.prepared(2, run, 14000))
 func test_legacy_attack_does_not_complete_heavy_and_dodge_is_contextual() -> void:
@@ -84,3 +85,16 @@ func test_interruption_on_final_countdown_boundary_launches_once_only_after_safe
  assert_eq(session.phase, "running", "completed countdown must not get stuck after explicit Resume")
  assert_eq(events.filter(func(event: Dictionary) -> bool: return event.type == "launch").size(), 1)
  assert_eq(session.frame(11002), [], "launch is emitted exactly once")
+
+func test_home_play_and_back_are_explicit_and_idempotent() -> void:
+ var session := Session.new(content)
+ assert_eq(session.phase, "home")
+ session.select({"type":"activate", "id":"cow", "ready":true})
+ assert_null(session.selection.previewedId)
+ session.play()
+ assert_eq(session.phase, "selecting")
+ session.play()
+ assert_null(session.selection.previewedId)
+ session.back()
+ assert_eq(session.phase, "home")
+ assert_true(session.run.is_empty())

@@ -57,3 +57,6 @@ dist-hero-review/
 dist-hero-test/
 dist-hero-final/
 dist-hero-final-test/
+
+# Disposable mobile PWA final validation export
+dist-pwa-test/

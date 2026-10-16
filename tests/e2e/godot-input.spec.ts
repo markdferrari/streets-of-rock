@@ -1,9 +1,10 @@
+import {enterSelection} from './helpers/godot';
 import {test,expect} from '@playwright/test';
 // Helpers kept here to avoid importing spec files and registering their tests twice.
 const state=async(page:import('@playwright/test').Page)=>page.evaluate(()=>(window as any).__sorTest?.snapshot());
 test('actual game semantic selection and held keyboard produce one fresh action',async({page})=>{
  const errors:string[]=[];page.on('console',m=>{if(/SCRIPT ERROR|^ERROR:/.test(m.text()))errors.push(m.text());});
- await page.setViewportSize({width:844,height:390});await page.goto('/');
+ await page.setViewportSize({width:844,height:390});await page.goto('/');await enterSelection(page);
  await expect.poll(()=>state(page).then(s=>s?.phase)).toBe('selecting');
  for(const name of ['Cow','Cow','Crow','Crow']){await page.getByRole('button',{name,exact:true}).focus();await page.keyboard.press('Enter');}
  await expect.poll(()=>state(page).then(s=>s.phase),{timeout:10000}).toBe('running');
@@ -15,7 +16,7 @@ test('actual game semantic selection and held keyboard produce one fresh action'
 });
 test('actual game preserves simultaneous movement and action, with source-specific native cancellation',async({page,browserName})=>{
  test.skip(browserName!=='chromium','Native multi-touch injection uses Chromium CDP; physical Safari is pending.');
- await page.setViewportSize({width:844,height:390});await page.goto('/');await expect.poll(()=>state(page).then(s=>s?.phase)).toBe('selecting');
+ await page.setViewportSize({width:844,height:390});await page.goto('/');await enterSelection(page);await expect.poll(()=>state(page).then(s=>s?.phase)).toBe('selecting');
  for(const name of ['Cow','Cow','Crow','Crow']){await page.getByRole('button',{name,exact:true}).focus();await page.keyboard.press('Enter');}
  await expect.poll(()=>state(page).then(s=>s.phase),{timeout:10000}).toBe('running');
  const b=(await state(page)).bounds.light;const action={x:b.x+b.width/2,y:b.y+b.height/2,id:2};const session=await page.context().newCDPSession(page);
