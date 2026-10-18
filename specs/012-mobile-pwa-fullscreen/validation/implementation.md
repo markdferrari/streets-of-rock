@@ -33,3 +33,47 @@ Manual procedures are defined before implementation in `../quickstart.md`. Physi
 - Initial full browser run was intentionally interrupted after 14 passes to run the final wrapped build with three workers on isolated port 4284. Its interrupted result is not a suite pass.
 - Release test proxy now uses Playwright's configured base URL, avoiding a hardcoded 4182 connection when running isolated validation. The initial failure was ECONNREFUSED in the test proxy; the corrected insecure-origin test passes.
 - `bun run test` was executed and stopped at the pre-existing character-digest failure (101/102 platform/tooling tests pass). Remaining suites are run separately so this known failure does not hide new regressions. No commit is made while the existing test suite fails.
+
+## Environment and remaining gates
+
+- Local `idevice_id -l` cannot retrieve a device list; Android adb tooling is absent. Required physical phones, OS install UI and five-player observations remain unavailable. T022/T023 are deliberately pending.
+- The sandboxed Blender run stalled in fresh-process validation and failed its first validation assertion. A controlled unchanged comparison probe passed in under one second outside the sandbox, demonstrating an execution restriction. The stalled task-owned processes were stopped and the unchanged suite rerun with elevated execution; do not count the interrupted run as passing.
+- Final release browser validation: 5 passed, 3 expected skips (insecure-origin Chromium-only case in WebKit and diagnostics-only test on ordinary Release). Uses genuine Home/Play entry without test globals.
+- Final typecheck after Home, platform/lifecycle and portrait changes passed; installation wrapping adds no script type changes and its focused GUT regression passes 3/3.
+
+## Final automated results
+
+| Check | Result |
+| --- | --- |
+| `bun run typecheck` / final `bun run typecheck:tooling` | Passed; Godot scripts and TypeScript checked |
+| `bun run test` | Fails at the baseline frozen character-digest assertion; platform/tooling 101 passed, 1 failed |
+| Final `bun run test:godot` | 164 passed, 1 baseline failure: hero presentation expects 240, current character data gives 500 |
+| `bun run test:parity` | All 26 current-rule fixtures match exactly |
+| Elevated `bun run test:blender` | All 38 tests passed; sandbox subprocess timeout is not counted as a product failure |
+| Full final Godot browser suite | 182 passed, 7 expected skips, 3 failed under 3-worker contention |
+| Serial `--workers=1 --last-failed` recheck | All 3 passed: Chromium countdown-3/portrait, Chromium frozen legacy→Godot migration, WebKit countdown-3/focus |
+| Final release Chromium/WebKit suite | 5 passed, 3 expected skips |
+| Final release build and audit | Passed; final build identity and budgets above |
+| Focused platform/semantics/export suites | 33 passed |
+| Portrait/help GUT regressions | 3 passed |
+| `git diff --check` | Passed |
+
+The complete final browser coverage is therefore 185 distinct passing cases and 7 expected skips, with the three timing-sensitive cases passing serially; the initial parallel run is not misreported as a clean pass. Tests used `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers LD_LIBRARY_PATH=.browser-libs/usr/lib/x86_64-linux-gnu bunx playwright test --config .tmp/pwa-final.config.ts`, then the same command with `--workers=1 --last-failed`. The temporary config serves `dist-pwa-test/` on 4284 and otherwise inherits the repository config. Release validation used `.tmp/pwa-release.config.ts`, serving `dist/` on 4282 and inheriting the repository release config. The normal repository configs remain single-worker.
+
+Logs remain under ignored `.tmp/pwa-*.log`; summaries here retain the commands and actual outcomes. No dependency, engine, gameplay tuning or frozen fixture digest was changed to hide a failure.
+
+## Requirement and scenario reconciliation
+
+| Feature requirements / scenarios | Automated support | Remaining acceptance dependency |
+| --- | --- | --- |
+| FR-001; Story 1.1, 3.3 | Core screens at 667/915 landscape widths, viewport resizing, semantic geometry and portrait cue; existing input/safe-layout suites | Actual phone safe areas and browser bars (T022) |
+| FR-002–003; Story 1.2–4 | Trusted activation before selection, denial/unsupported fallback, cancelled/dragged/stale gestures, suppression and explicit retry | Actual permission UI on both phones (T022) |
+| FR-004–005; Story 2.1–3 | Dismissible browser-specific help, installed-state suppression, manifest identity/display, raster icon delivery/integrity, release controls | OS installation, home-screen launch and full installed-screen flow (T022) |
+| FR-006; Story 3.1–3 | Countdown/combat fullscreen exit, explicit Resume, frozen active time, input clearing, five cycles, existing multi-touch cancellation | Physical interruption/rotation/readability and retained-resource observations (T022) |
+| FR-007; Story 2.4 / edge cases | Verified cold offline roles/results/retry, asset-load/cache errors, storage/audio fallback, immutable cross-release waiting/activation | Complete cold offline run in each physical launch context (T022) |
+| SC-001–003/005 | Supporting browser regressions pass | Physical reference-phone evidence (T022) |
+| SC-004/006 | Build/content budgets pass; no physical frame-rate or player result claimed | Sustained phone profiling and five players (T023) |
+
+T001–T021 and T024 are completed as implementation/verification/reconciliation work. T022 and T023 remain unchecked with exact prerequisites in device.md and performance-players.md. The feature and overall MVP are not declared physically accepted.
+
+A concurrent user commit `c71f16d` (`feat: pwa`) captured implementation while validation was running. The agent created no commit and preserved that commit. Afterwards, 98 test-generated historical review files under features 009–011 were restored to that current commit; generated copies are retained only in ignored `.tmp/pwa-generated-reviews/`. The remaining changes are feature-012 validation/documentation updates. No external publishing or deployment occurred. Before/after implementation hooks were checked and skipped because `.specify/extensions.yml` is absent.

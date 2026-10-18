@@ -1,6 +1,6 @@
 # Quickstart Validation: Mobile PWA and Fullscreen
 
-Run from the repository root on `012-mobile-pwa-fullscreen`. This is a prospective validation guide; planning has not implemented or run these behaviors. See [contract](contracts/browser-pwa.md) and [state model](data-model.md).
+Run from the repository root on `012-mobile-pwa-fullscreen`. Implementation and automated results are recorded in [validation/implementation.md](validation/implementation.md); physical device and player acceptance remain pending. See [contract](contracts/browser-pwa.md) and [state model](data-model.md).
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ Use the existing Playwright browser installation if available; otherwise install
 
 ## Test-first implementation
 
-For each slice, add a meaningful failing test, record the expected failure, implement the smallest change and rerun. Proposed `pwa.test.ts` and `godot-pwa.spec.ts` do not exist at planning time; create them and add the latter to the explicit Playwright config list before running their commands.
+For each slice, add a meaningful failing test, record the expected failure, implement the smallest change and rerun. `tests/platform/pwa.test.ts` and `tests/e2e/godot-pwa.spec.ts` now exist, and the browser suite is registered in the explicit Playwright config list.
 
 ```sh
 bun run test:platform -- tests/platform/pwa.test.ts
@@ -60,3 +60,7 @@ bun run audit:build -- dist
 ```
 
 Run all existing automated tests before a commit; reuse passing results only for unchanged inputs/tooling. `bun run test` includes platform, Godot, parity, browser/release and Blender tests. Capture logs and report real exit status and failures. Build/audit after relevant final changes; avoid repeated expensive exports without changed inputs. A normal audit validates the build, not physical acceptance. Do not use final acceptance flags or mark feature/MVP accepted until required current device/player evidence exists.
+
+## Local validation environment
+
+This session used ignored temporary Playwright configs and ports 4282/4284 because the default 4181 port was occupied. The isolated final test export is `dist-pwa-test/`; `dist/` remains the release. Browser binaries use `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers` and local shared libraries use `LD_LIBRARY_PATH=.browser-libs/usr/lib/x86_64-linux-gnu`. Exporters, browser processes and Blender validation subprocesses needed execution outside the filesystem/network sandbox; normal project commands remain unchanged. Do not run exporters concurrently because they temporarily rewrite shared project settings.

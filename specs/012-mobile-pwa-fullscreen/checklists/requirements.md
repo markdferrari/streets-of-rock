@@ -37,3 +37,5 @@
 - Resolved template: `.specify/templates/spec-template.md` (core, via `specify preset resolve spec-template`). No extensions file exists, so before/after hooks are inapplicable.
 
 - Planning consistency review (2026-10-16): corrected the existing-Play assumption after repository inspection; Home/Play is explicit in spec, plan, state model and contract. All 16 specification items remain satisfied.
+
+- Implementation reconciliation: 22/24 tasks complete; all new PWA/browser checks pass, including serial rechecks of three timing-sensitive cases. Full unit checks retain two baseline character-data failures. Physical installation, offline/device performance and five-player acceptance remain pending (T022/T023); specification quality completion does not waive those gates. See [implementation evidence](../validation/implementation.md).

@@ -17,8 +17,9 @@ Extend `RunSession.phase` with `home`. Initial/reloaded session and Home action 
 | automaticAttempted | false initially; set before first Play request; remains true until document reload |
 | automaticSuppressed | true after exit or refused attempt; explicit retry remains allowed |
 | installAvailability | installed, offer-available, manual-help; derive installed from launch mode or confirmed install event |
-| guidance | none, fullscreen-unavailable, fullscreen-denied, install-help |
-| guidanceDismissed | session-local dismissal; explicit help can reopen |
+| guidance | empty string for none, readable fullscreen fallback text, or `install-help` for the instruction view |
+| help | browser-appropriate installation instructions as readable text |
+| Dismissal | represented by clearing guidance; automaticAttempted/automaticSuppressed prevent it reopening automatically; explicit help can reopen |
 
 Relationships: browser adapter owns state and optional deferred install event; UI receives serializable state only. No promise, browser event object or DOM reference crosses into Godot.
 

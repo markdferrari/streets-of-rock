@@ -36,7 +36,7 @@
 - [X] T007 [US1] Add Home phase and valid Play/Back transitions in `game/app/run_session.gd`, wire actions in `game/app/main.gd`, and render lightweight Home/Play in `game/ui/session_screen.gd`; Home/reload clear selection and owned run resources, while Retry retains the duo/readiness flow; pass T004 (FR-001–002).
 - [X] T008 [US1] Implement fullscreen state/requests in `web/pwa.ts` and validated interactive platform-button activation in `web/semantics.ts` and `web/browser.ts`; request `document.documentElement` synchronously before forwarding Play, never wait for permission to enter selection, preserve canvas ownership of combat controls, and pass T005 (FR-002–003).
 - [X] T009 [US1] Wire current PWA status and render invalidation in `game/app/main.gd` and `game/ui/session_screen.gd`; add dismissible fallback guidance and explicit Enter fullscreen on Home/pause/settings, suppress forced re-entry after exit/refusal, and ensure no fullscreen dependency in normal browser play (FR-003).
-- [ ] T010 [US1] Add an explicit Play-entry helper in `tests/e2e/helpers/godot.ts`, adapt affected initial-selection flows in `tests/e2e/` to real Home/Play rather than bypassing it, and run US1 platform/Godot/browser/release checks; record results in `specs/012-mobile-pwa-fullscreen/validation/implementation.md` (FR-001–003; T006).
+- [X] T010 [US1] Add an explicit Play-entry helper in `tests/e2e/helpers/godot.ts`, adapt affected initial-selection flows in `tests/e2e/` to real Home/Play rather than bypassing it, and run US1 platform/Godot/browser/release checks; record results in `specs/012-mobile-pwa-fullscreen/validation/implementation.md` (FR-001–003; T006).
 
 **Checkpoint**: US1 is the first demonstrable increment. It is not acceptance of the full feature; safe interruption and device evidence remain required.
 
@@ -58,7 +58,7 @@
 
 - [X] T014 [US2] Derive 192px/512px PNG, suitable maskable and 180px Apple touch icons from existing SVG artwork in `public/assets/icons/`; update `scripts/godot/export.ts` and `web/shell.html` metadata, icon hashing/copy/inventory/precache inclusion and preferred display mode; retain stable root identity and the single custom worker, then pass T011 (FR-004–005, FR-007).
 - [X] T015 [US2] Implement installation detection/offer lifetime and browser-appropriate manual help in `web/pwa.ts`, `web/browser.ts`, `game/app/main.gd` and `game/ui/session_screen.gd`; include dismissible embedded-browser advice, suppress installed prompts, keep installation optional and pass T012 (FR-004–005).
-- [ ] T016 [US2] Pass T013 and relevant existing cache/update regressions through `web/main.ts`, `web/cache-client.ts` and `web/sw.ts`, making only test-demonstrated fixes if needed; build/audit the exported app and record icon integrity, per-context readiness and test results in `specs/012-mobile-pwa-fullscreen/validation/implementation.md` (FR-007; PRD NFR-006–009).
+- [X] T016 [US2] Pass T013 and relevant existing cache/update regressions through `web/main.ts`, `web/cache-client.ts` and `web/sw.ts`, making only test-demonstrated fixes if needed; build/audit the exported app and record icon integrity, per-context readiness and test results in `specs/012-mobile-pwa-fullscreen/validation/implementation.md` (FR-007; PRD NFR-006–009).
 
 **Checkpoint**: Installation flows and exported delivery are testable; real OS install UI and offline launches are verified in T022.
 
@@ -84,10 +84,10 @@
 
 ## Phase 6: Cross-cutting validation and acceptance
 
-- [ ] T021 Run `bun run typecheck`, `bun run test`, `bun run build` and `bun run audit:build -- dist` per `specs/012-mobile-pwa-fullscreen/quickstart.md`; record actual commands/results, build identity, content/file/engine and compressed/cache accounting in `specs/012-mobile-pwa-fullscreen/validation/implementation.md`, resolving introduced failures before any commit and never reporting unavailable suites as passed (FR-001–007; SC-006).
+- [X] T021 Run `bun run typecheck`, `bun run test`, `bun run build` and `bun run audit:build -- dist` per `specs/012-mobile-pwa-fullscreen/quickstart.md`; record actual commands/results, build identity, content/file/engine and compressed/cache accounting in `specs/012-mobile-pwa-fullscreen/validation/implementation.md`, resolving introduced failures before any commit and never reporting unavailable suites as passed (FR-001–007; SC-006).
 - [ ] T022 On iPhone 12/Safari and Pixel 6/Chrome, execute quickstart procedures 1–4 for real permission/install UI, tab and installed layouts, five interruption cycles, cold offline full run/results/retry, failures and safe updates; record build/OS/browser, screenshots, outcomes and retained-resource observations in `specs/012-mobile-pwa-fullscreen/validation/device.md` (FR-001–007; SC-001–003/005; PRD NFR-001–009).
 - [ ] T023 Profile the complete release on both reference phones through busiest encounters and sustained runs, then conduct the five-player entry/install evaluation; record frame pacing/stalls, 60 fps target/30 fps minimum, four-of-five immersive-entry and five-of-five optional browser-play outcomes in `specs/012-mobile-pwa-fullscreen/validation/performance-players.md`; retain outstanding overall PRD player gates explicitly (SC-004/006).
-- [ ] T024 Reconcile every requirement/scenario against test and device evidence in `specs/012-mobile-pwa-fullscreen/validation/implementation.md`, update `specs/012-mobile-pwa-fullscreen/checklists/requirements.md` and `specs/012-mobile-pwa-fullscreen/quickstart.md` if implementation changes validation details, and leave missing device/player evidence pending; commit only scoped files with a conventional message if committing, after all existing automated tests pass (FR-001–007; SC-001–006).
+- [X] T024 Reconcile every requirement/scenario against test and device evidence in `specs/012-mobile-pwa-fullscreen/validation/implementation.md`, update `specs/012-mobile-pwa-fullscreen/checklists/requirements.md` and `specs/012-mobile-pwa-fullscreen/quickstart.md` if implementation changes validation details, and leave missing device/player evidence pending; commit only scoped files with a conventional message if committing, after all existing automated tests pass (FR-001–007; SC-001–006).
 
 ## Dependencies & Execution Order
 
@@ -131,3 +131,7 @@ Deliver US1 first as a Home/fullscreen/fallback demonstration, then optional ins
 | PRD budgets/performance | T014, T021, T023 | SC-006 |
 
 24 tasks: US1 7, US2 6, US3 4, shared setup/foundation/final validation 7. All tasks have sequential IDs, checkboxes and explicit paths; user-story phases have labels. Before/after task hooks are inapplicable because `.specify/extensions.yml` is absent. Generation validates this task document only; no implementation or device result is claimed.
+
+## Execution status
+
+22/24 tasks complete. T022/T023 require physical reference phones, HTTPS mobile installation, sustained device profiling and five players; see `validation/device.md` and `validation/performance-players.md`. Automated results, baseline failures and serial browser rechecks are recorded in `validation/implementation.md`. Completed verification tasks mean the checks were executed and reconciled; they do not imply the two known character-data test failures passed. No physical acceptance is claimed.
