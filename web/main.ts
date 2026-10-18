@@ -1,6 +1,6 @@
 import {installBrowser} from './browser';
 import {requestCache} from './cache-client';
-import {startRuntime,supportsWorkletAudio,type EngineInstance} from './runtime-loader';
+import {startRuntime,supportsWorkletAudio,runtimeFileSizes,type EngineInstance} from './runtime-loader';
 declare const __SOR_DIAGNOSTICS__: boolean;
 type Boot={buildId:string;inventoryUrl:string;executable:string;packs:string[];config:Record<string,unknown>;mode:'release'|'test'|'diagnostics'};
 const host=window as unknown as {SorBoot:Boot;SorBrowser:unknown;SorPackMountOrder:string[];Engine:new(config:Record<string,unknown>)=>EngineInstance};
@@ -23,7 +23,7 @@ const status=document.getElementById('status')!,retry=document.getElementById('r
 retry.addEventListener('click',()=>location.reload());
 async function launch(){
  try{
-  const engine=new host.Engine({...boot.config,canvas,canvasResizePolicy:0,executable:boot.executable,mainPack:boot.packs[0],onProgress:(done:number,total:number)=>{status.textContent=total?`Loading ${Math.round(done/total*100)}%…`:'Loading Streets of Rock…';}});
+  const engine=new host.Engine({...boot.config,fileSizes:runtimeFileSizes(boot.executable,(boot.config.fileSizes??{}) as Record<string,number>),canvas,canvasResizePolicy:0,executable:boot.executable,mainPack:boot.packs[0],onProgress:(done:number,total:number)=>{status.textContent=total?(done>=total?'Starting Streets of Rock…':`Loading ${Math.round(done/total*100)}%…`):done?`Loading ${(done/1048576).toFixed(1)} MiB…`:'Loading Streets of Rock…';}});
   await startRuntime(engine,boot.executable,boot.packs,supportsWorkletAudio(window));document.getElementById('boot')!.hidden=true;
  }catch(error){status.textContent=`Unable to load Streets of Rock: ${String(error)}`;retry.hidden=false;}
 }

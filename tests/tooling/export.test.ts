@@ -1,9 +1,14 @@
 import {auditArtDelivery} from '../../scripts/art/delivery';
 import {describe,expect,it} from 'vitest';
 import {auditExportPath,buildIdentity,modeConfig,planPacks,auditOwnership,runtimeContentDefinitions,webTestFixtureFiles} from '../../scripts/godot/export';
-import {startRuntime,supportsWorkletAudio} from '../../web/runtime-loader';
+import {startRuntime,supportsWorkletAudio,runtimeFileSizes} from '../../web/runtime-loader';
 import {auditFoundationInventory,type FoundationInventory} from '../../scripts/build-asset-inventory';
 describe('web export contract',()=>{
+ it('matches progress sizes to the release URLs actually requested by the engine',()=>{
+  expect(runtimeFileSizes('releases/build/sor',{'sor.wasm':40000000,'sor.pck':6000000})).toEqual({
+   'releases/build/sor.wasm':40000000,'releases/build/sor.pck':6000000,
+  });
+ });
  it('uses a silent driver when the browser cannot provide secure worklet audio',async()=>{
   const engine={init:async()=>{},preloadFile:async()=>{},start:async(config:Record<string,unknown>)=>{expect(config.args).toEqual(['--main-pack','sor.pck','--audio-driver','Dummy']);}};
   await startRuntime(engine,'releases/id/sor',['sor.pck'],false);

@@ -1,6 +1,22 @@
 import {enterSelection} from './helpers/godot';
 import { test, expect } from '@playwright/test';
 const snapshot = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__sorTest.snapshot());
+test('initial loading reports download or engine startup progress before opening Home', async ({ page }) => {
+  await page.addInitScript(() => {
+    const messages:string[]=[];
+    (window as any).__loadingMessages=messages;
+    new MutationObserver(() => {
+      const message=document.getElementById('status')?.textContent;
+      if(message&&messages.at(-1)!==message)messages.push(message);
+    }).observe(document,{subtree:true,childList:true,characterData:true});
+  });
+  await page.goto('/');
+  await expect(page.locator('#boot')).toBeHidden({timeout:60000});
+  await expect(page.getByRole('button',{name:'Play',exact:true})).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__loadingMessages)).toEqual(expect.arrayContaining([
+    expect.stringMatching(/Loading \d+(?:\.\d+)?(?:%| MiB)|Starting Streets of Rock/),
+  ]));
+});
 test('ten retained-duo retry cycles release every old rig and reuse shared imports', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 }); await page.goto('/');await enterSelection(page);
   await expect.poll(() => page.locator('#semantics [data-control-id="character-cow"]').count(), { timeout: 60000 }).toBe(1);

@@ -77,3 +77,29 @@ Logs remain under ignored `.tmp/pwa-*.log`; summaries here retain the commands a
 T001–T021 and T024 are completed as implementation/verification/reconciliation work. T022 and T023 remain unchecked with exact prerequisites in device.md and performance-players.md. The feature and overall MVP are not declared physically accepted.
 
 A concurrent user commit `c71f16d` (`feat: pwa`) captured implementation while validation was running. The agent created no commit and preserved that commit. Afterwards, 98 test-generated historical review files under features 009–011 were restored to that current commit; generated copies are retained only in ignored `.tmp/pwa-generated-reviews/`. The remaining changes are feature-012 validation/documentation updates. No external publishing or deployment occurred. Before/after implementation hooks were checked and skipped because `.specify/extensions.yml` is absent.
+
+## Initial loading regression — 2026-10-18
+
+User report: Pixel/Firefox remains on “Loading Streets of Rock…” for over two minutes while the laptop starts promptly. Phone failure is not reproduced or declared resolved. Existing loading reliability requirements apply (FR-007; PRD NFR-007).
+
+Confirmed defects: preview sent the approximately 44 MiB startup payload without compression; exported file-size keys used basenames while engine requests used release URLs, leaving progress totals unknown. Preview now negotiates gzip and reports transfer length; the browser maps progress sizes to actual URLs, displays bytes when totals are unavailable, and distinguishes engine startup after download. Fast gzip reduces the engine from approximately 38 MiB to 13.5 MiB (120 ms compression in a local measurement); the pack is already compressed and is served unchanged. Engine/content versions and decoded payload bytes remain unchanged.
+
+Validation:
+
+- Regression tests failed before their fixes: missing gzip response, then missing runtime size mapping.
+- `bun x vitest run tests/tooling/preview.test.ts tests/tooling/export.test.ts`: 18 passed.
+- `bun run typecheck:tooling` and `git diff --check`: passed.
+- `bun run test:platform`: 103 passed, 1 existing frozen character-digest failure in `tests/tooling/reference.test.ts`; no fixtures were updated.
+- `bun run build:diagnostics`: passed outside sandbox (sandbox Godot socket creation failed). Build `a4f60ad6d49ac68b1dc789a1bdbc2e6b2736128b4eff0859db673198414ed6dc`.
+- `PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers LD_LIBRARY_PATH=.browser-libs/usr/lib/x86_64-linux-gnu bun x playwright test --config .tmp/loading-preview.config.ts --grep 'initial loading'`: 2 passed, Chromium and WebKit, using rebuilt diagnostics on port 4175 with service workers blocked. Asserts actual visible loading/startup messages and arrival at Home.
+- Separate Chromium check of the preceding diagnostics build on a plain HTTP origin reached Home with `isSecureContext=false`; this does not establish Pixel/Firefox behavior.
+
+Physical follow-up remains pending: restart preview, reload the rebuilt diagnostics on Pixel/Firefox, record browser/OS versions and time to Home from a cold load, and note whether any remaining delay occurs during download progress or “Starting Streets of Rock…”. Compare Chrome on the same phone/network if it still stalls. No Firefox automation or physical phone was available. No commit created; unrelated acceptance gates remain pending.
+
+### Follow-up: slow preview transfers truncated
+
+User retest stalled at 63% in Pixel/Firefox and 19% in Pixel/Chrome. A local reproduction then isolated a preview transport defect: `curl --max-time 50 --limit-rate 512k` with `Accept-Encoding: gzip` received only 6,016,934 of 14,130,836 compressed engine bytes, exiting 18 after 10.76 seconds. This was not a physical-device measurement.
+
+Added an integration regression that launches the pinned Bun preview with a 12 MiB resource, pauses its HTTP client for six seconds, then verifies the complete response. It failed with `Error: aborted` before the fix. Disabling `server.keepAliveTimeout` prevents Bun's `node:http` bridge from closing a connection while a large response is still draining. The same regression passes after the fix (3/3 preview tests). Repeating the throttled actual-engine download completed all 14,130,836 bytes successfully in 26.00 seconds.
+
+`bun run test:platform` outside the socket sandbox: 104 passed, the same frozen character-digest test failed. `bun run typecheck:tooling` and `git diff --check` passed. No dependency or engine version changed; no commit created. The change is confined to preview transport and requires restarting preview, without another diagnostics export. Pixel verification remains pending. A pinned desktop Firefox binary was downloaded into the ignored browser cache during investigation; no Firefox browser test or physical acceptance is claimed.

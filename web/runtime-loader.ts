@@ -1,4 +1,8 @@
 export interface EngineInstance {init(path:string):Promise<void>;preloadFile(url:string,path:string):Promise<void>;start(config:Record<string,unknown>):Promise<void>;}
+export function runtimeFileSizes(base:string,sizes:Record<string,number>):Record<string,number> {
+ const directory=base.slice(0,base.lastIndexOf('/')+1);
+ return Object.fromEntries(Object.entries(sizes).map(([name,bytes])=>[`${directory}${name}`,bytes]));
+}
 export function supportsWorkletAudio(host:{isSecureContext:boolean;AudioContext?:{prototype:object};AudioWorkletNode?:unknown}):boolean {
  return host.isSecureContext && !!host.AudioContext && 'audioWorklet' in host.AudioContext.prototype && typeof host.AudioWorkletNode==='function';
 }
