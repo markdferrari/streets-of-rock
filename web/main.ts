@@ -27,7 +27,7 @@ async function launch(){
   await startRuntime(engine,boot.executable,boot.packs,supportsWorkletAudio(window));document.getElementById('boot')!.hidden=true;
  }catch(error){status.textContent=`Unable to load Streets of Rock: ${String(error)}`;retry.hidden=false;}
 }
-void navigator.serviceWorker?.register('/sw.js',{scope:'/'}).then(registration=>{
+void navigator.serviceWorker?.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(registration=>{
  const publish=()=>{if(registration.waiting)adapter.notify('updateWaiting',{waiting:true});};
  publish();registration.addEventListener('updatefound',()=>registration.installing?.addEventListener('statechange',publish));
  void checkCache(false);

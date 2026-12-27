@@ -80,7 +80,7 @@ func apply_cues(snapshot: Dictionary, tick: int, resolved: Dictionary) -> void:
   material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
   material.cull_mode = BaseMaterial3D.CULL_DISABLED
   material.no_depth_test = false
-  material.albedo_color = Color(1.0,0.58,0.12,0.16)
+  material.albedo_color = Color(1.0,0.58,0.12,0.29)
   cue_mesh.material_override = material
  if phase_overlay == null:
   phase_overlay = Node3D.new()
@@ -128,4 +128,4 @@ func apply_cues(snapshot: Dictionary, tick: int, resolved: Dictionary) -> void:
   if key != cue_key:
    cue_mesh.mesh = Cues.geometry(last_cue,snapshot)
    cue_key = key
-  cue_mesh.material_override.albedo_color = Color(1,0.25,0.12,0.23) if last_cue.active else Color(1,0.65,0.12,0.16)
+  cue_mesh.material_override.albedo_color = Color(1,0.25,0.12,0.39) if last_cue.active else Color(1,0.65,0.12,0.29)

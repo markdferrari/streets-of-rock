@@ -7,7 +7,7 @@ afterEach(()=>vi.unstubAllGlobals());
 async function workerFixture() {
   vi.resetModules();
   const entry={url:'/release/data.pck',bytes:4,sha256:await digest(new TextEncoder().encode('1234').buffer),category:'content'};
-  const inventory={buildId:'release',entries:[entry]},inventoryBody=JSON.stringify(inventory);
+  const inventory={buildId:'release',entrypoint:'releases/release/index.html',entries:[entry]},inventoryBody=JSON.stringify(inventory);
   const files=new Map<string,string>([['/inventory.json?__WB_REVISION__=digest',inventoryBody]]);
   const cache={match:vi.fn(async(key:string)=>files.has(key)?new Response(files.get(key)):undefined),put:vi.fn(async(key:string,response:Response)=>{files.set(key,await response.text());})};
   let handler:(event:any)=>void=()=>{};
@@ -47,3 +47,5 @@ describe('actual worker repair protocol',()=>{
     expect(await fixture.request()).toMatchObject({state:'error',error:'Inventory digest mismatch'});
   });
 });
+
+it('binds navigation to the worker immutable shell',async()=>{await workerFixture();const {createHandlerBoundToURL}=await import('workbox-precaching');expect(createHandlerBoundToURL).toHaveBeenLastCalledWith('releases/release/index.html');});

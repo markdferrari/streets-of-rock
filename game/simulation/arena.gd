@@ -23,8 +23,8 @@ static func legal(run: Dictionary, role: String, content: RefCounted) -> Array:
  if run.encounter.status == "cleared" and run.areaIndex + 1 < content.level.areas.size(): regions.append(corridor(run.areaIndex, run.areaIndex + 1, content))
  return regions
 static func visible(regions: Array, frame: Dictionary, body: Dictionary) -> Array:
- var width: float = frame.halfHeight * frame.aspect * 0.9
- var height: float = frame.halfHeight * 0.9
+ var width: float = frame.halfHeight * frame.aspect * 0.94
+ var height: float = frame.halfHeight * 0.94
  var min_x: float = frame.anchorX - width - body.minX + 0.1
  var max_x: float = frame.anchorX + width - body.maxX - 0.1
  var min_depth: float = frame.anchorDepth + (body.maxY - frame.anchorHeight) * UP_Y / UP_DEPTH - height / UP_DEPTH - body.minDepth + 0.1 / UP_DEPTH

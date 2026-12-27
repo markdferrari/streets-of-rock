@@ -26,6 +26,7 @@
     "playwright.config.ts",
     "web",
     "playwright.godot.config.ts",
-    "playwright.release.config.ts"
+    "playwright.release.config.ts",
+    "playwright.deploy.config.ts"
   ]
 }

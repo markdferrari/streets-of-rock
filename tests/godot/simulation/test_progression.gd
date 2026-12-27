@@ -32,7 +32,7 @@ func test_full_health_pickup_consumption_player_only_and_break_once() -> void:
  objects.update(run, events)
  assert_eq(run.pickups.size(), 1)
  assert_false(run.pickups[0].available)
- assert_eq(run.actors[0].hp, 240.0)
+ assert_eq(run.actors[0].hp, run.actors[0].maxHp)
  assert_eq(events.size(), 2)
  assert_eq(run.actors[1].hp, 0)
 func test_tick_order_terminal_break_and_four_solo_terminal_outcomes() -> void:

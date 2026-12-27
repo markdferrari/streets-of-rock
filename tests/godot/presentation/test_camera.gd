@@ -10,6 +10,9 @@ func test_source_camera_frames_all_reference_layouts() -> void:
   var expected: Dictionary = fixture.frames[0].arena.frame
   var actual := Camera.compute(run, fixture.frames[0].viewport, {"player": content.resources.bodyEnvelopes[run.duo.fighterId], "partner": content.resources.bodyEnvelopes[run.duo.partnerId]}, content)
   for field in expected:
+   if field == "halfHeight":
+    assert_almost_eq(float(actual.halfHeight), float(expected.halfHeight) * 0.90 / 0.94, 1e-9)
+    continue
    assert_almost_eq(float(actual.get(field, 0)), float(expected[field]), 1e-9, str(width) + ": " + field)
 func test_world_retires_removed_actor_models_without_leaking_owned_rigs() -> void:
  var content := Catalogue.new()
@@ -41,3 +44,17 @@ func test_combat_control_sizes_and_diamond_positions_match_retained_touch_layout
  assert_eq(bounds.heavy, Rect2(599, 249, 56, 56))
  assert_eq(bounds.special, Rect2(539, 187, 56, 56))
  assert_eq(bounds.dodge, Rect2(539, 307, 56, 56))
+func test_actor_ink_marks_hold_during_pause_and_clear_with_the_run() -> void:
+ var fx = autofree(preload("res://game/presentation/combat_fx.gd").new())
+ var run := {"tick":5,"actors":[{"id":1,"facing":1,"action":{"moveId":"heavy"}},{"id":2,"team":"enemy","position":{"x":1,"depth":0}}]}
+ var hit := {"type":"hit","actorId":1,"targetId":2}
+ fx.update(run,[hit],50.0,false)
+ assert_true(fx.marks[0].strong)
+ fx.update(run,[],50.0,false)
+ assert_eq(fx.marks.size(),1)
+ fx.update(run,[],300.0,false)
+ assert_true(fx.marks.is_empty())
+ fx.update(run,[hit],500.0,true)
+ fx.reset()
+ assert_true(fx.marks.is_empty())
+ assert_true(fx.recoil.is_empty())

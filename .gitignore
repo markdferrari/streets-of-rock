@@ -60,3 +60,6 @@ dist-hero-final-test/
 
 # Disposable mobile PWA final validation export
 dist-pwa-test/
+
+# Local deployment configuration and review receipts
+.deploy/

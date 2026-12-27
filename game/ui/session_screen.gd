@@ -1,5 +1,6 @@
 extends Control
 signal action(id: String)
+var arcade := preload("res://game/ui/arcade_hud.gd").new()
 const Credits = preload("res://game/ui/art_credits.gd")
 const Gesture = preload("res://game/platform/gesture_button.gd")
 const Selection = preload("res://game/ui/selection_screen.gd")
@@ -32,6 +33,14 @@ func label(id: String, text: String, rect: Rect2, font_size: int = 18, color: Co
  node.size = rect.size
  node.add_theme_font_size_override("font_size", font_size)
  node.add_theme_color_override("font_color", color)
+ node.add_theme_color_override("font_outline_color", Color("100c22"))
+ node.add_theme_constant_override("outline_size", 5 if id in ["brand","title","result","countdown"] else 2)
+ if id in ["brand","title","result","countdown"]:
+  var bold := FontVariation.new()
+  bold.base_font = ThemeDB.fallback_font
+  bold.variation_embolden = 1.2
+  bold.variation_transform = Transform2D(Vector2(1,0),Vector2(-0.13,1),Vector2.ZERO)
+  node.add_theme_font_override("font",bold)
  node.mouse_filter = Control.MOUSE_FILTER_IGNORE
  add_child(node)
  labels[id] = node
@@ -47,9 +56,25 @@ func button(id: String, text: String, rect: Rect2, disabled: bool = false, press
  style.bg_color = Color("55394f") if pressed else Color("25212f")
  style.border_color = Color("f8bb54") if pressed or focused_id == id else Color("7c526c")
  style.set_border_width_all(2)
- style.set_corner_radius_all(10)
+ style.set_corner_radius_all(3)
+ style.shadow_color = Color("080619")
+ style.shadow_size = 2
+ style.shadow_offset = Vector2(0,4)
+ if id == "play" or pressed:
+  style.bg_color = Color("d91f56")
+  style.border_color = Color("ffe6bd")
+ if id.begins_with("character-"):
+  node.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  node.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+  node.alignment = HORIZONTAL_ALIGNMENT_CENTER
+  node.add_theme_font_size_override("font_size", 15)
  if id in ["light", "heavy", "dodge", "special", "pause"]:
-  style.bg_color = Color("f4c85b")
+  style.bg_color = {"light": arcade.GOLD, "heavy": Color("ff8551"),"dodge":arcade.BLUE,"special":Color("ff6391"),"pause":arcade.PAPER}[id]
+  if id != "pause":
+   node.text = "\n"+text
+   node.draw.connect(arcade.icon.bind(node,id))
+   node.add_theme_font_size_override("font_size", 15 if id=="light" else 11)
+   node.add_theme_color_override("font_disabled_color",Color("ded2e4"))
   style.border_color = Color("fff7e9")
   style.set_border_width_all(3)
   style.set_corner_radius_all(int(minf(rect.size.x, rect.size.y) / 2))
@@ -76,6 +101,12 @@ func focus_control(id: String) -> void:
   style.border_color = Color("f8bb54") if key == id else Color("7c526c")
   controls[key].add_theme_stylebox_override("normal", style)
 func render(session: RefCounted, content: RefCounted, environment: Dictionary, settings: Dictionary, active_ms: float, prompt: Variant, readiness: Dictionary = {}) -> bool:
+ arcade.phase = session.phase
+ arcade.extent = Vector2(environment.width,environment.height)
+ arcade.inset = Vector2(environment.safeInsets.left,environment.safeInsets.top)
+ arcade.run = session.run
+ if arcade.portraits.is_empty():
+  for fighter in content.roster: arcade.portraits[fighter] = load("res://"+content.resources.portraits[fighter])
  var width: float = environment.width
  var height: float = environment.height
  if session.phase == "selecting" and not modal: focused_id = "character-" + str(session.selection.focusedId)
@@ -97,7 +128,7 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
    var left: float = float(environment.safeInsets.left) + 20.0
    var top: float = float(environment.safeInsets.top) + 20.0
    var usable: float = width - left - float(environment.safeInsets.right) - 20.0
-   label("brand", "STREETS OF ROCK", Rect2(left, top, usable, 48), 30, Color("f8bb54"))
+   label("brand", "STREETS OF ROCK", Rect2(left, top, usable, 58), 37, Color("f8bb54"))
    button("play", "Play", Rect2(width * 0.35, height * 0.32, width * 0.3, 54), environment.get("portrait", false))
    button("settings", "Settings", Rect2(left, top + 62, 150, 44))
    button("artwork-credits", "Artwork Credits", Rect2(left, top + 112, 150, 44))
@@ -110,7 +141,7 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
    if session.selection.step == "partner": label("role", "AI-controlled companion · Your Chieftain: " + content.definitions[session.selection.fighterId].displayName, Rect2(20, 92, width - 40, 32), 15)
    for index in range(content.roster.size()):
     var id: String = content.roster[index]
-    var portrait: Texture2D = load("res://" + content.resources.portraits[id])
+    var portrait: Texture2D = arcade.portraits[id]
     button("character-" + id, content.definitions[id].displayName, Selection.tile_bounds(index, width, height), session.selection.step == "partner" and id == session.selection.fighterId, id == session.selection.previewedId, portrait)
    var preview: Variant = session.selection.previewedId
    if preview != null:
@@ -121,34 +152,36 @@ func render(session: RefCounted, content: RefCounted, environment: Dictionary, s
    else: label("stats", "Tap to Preview", Rect2(width * 0.61, height * 0.64, width * 0.35, 50), 18)
    button("artwork-credits", "Artwork Credits", Rect2(width - 280, height - 54, 160, 44))
    button("settings", "Settings", Rect2(width - 110, height - 54, 100, 44))
-   if readiness.get("waitingUpdate", false): label("update-ready", "Update ready · Close all game windows and reopen", Rect2(18, height - 46, width - 220, 34), 13, Color("f8bb54"))
+   if readiness.get("waitingUpdate", false): label("update-ready", "Update ready · Close all game windows and reopen", Rect2(18, height - 92, width*0.55, 34), 13, Color("f8bb54"))
    button("back", "Back", Rect2(20, height - 54, 90, 44))
   else:
    var bounds := Hud.bounds(width, height, environment.safeInsets)
-   label("health", "", Rect2(12 + environment.safeInsets.left, 8 + environment.safeInsets.top, width - 140, 64), 15)
    label("time", "", Rect2(width - 120, 58, 100, 30), 16)
-   label("prompt", "", Rect2(width * 0.3, height * 0.18, width * 0.65, 32), 16)
+   label("prompt", "", Rect2(width * 0.5 - 121, 50 + environment.safeInsets.top, 242, 24), 14)
+   labels.prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
    label("go", "", Hud.go_bounds(width, height, environment.safeInsets, bounds.values()), 23, Color("f8bb54"))
    if session.phase == "running":
     button("pause", "Pause", bounds.pause)
     for id in ["light", "heavy", "dodge", "special"]: button(id, id.capitalize(), bounds[id], false, false, null, false)
-   elif session.phase == "countdown": label("countdown", "", Rect2(width * 0.46, height * 0.32, 100, 100), 60)
+   elif session.phase == "countdown":
+    label("countdown", "", Rect2(width/2-50, height*0.29, 100, 100), 76, arcade.GOLD)
+    labels.countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
    elif session.phase == "preparing": label("loading", "Preparing your duo…", Rect2(width * 0.3, height * 0.4, width * 0.6, 60), 24)
    elif session.phase in ["victory", "defeat", "error", "paused"]:
-    label("result", session.error if session.phase == "error" else ("Paused · Resume when ready" if session.phase == "paused" else session.phase.capitalize()), Rect2(width * 0.3, height * 0.28, width * 0.6, 64), 28)
+    label("result", session.error if session.phase == "error" else session.phase.to_upper(), Rect2(width * 0.22, height * 0.28, width * 0.59, 64), 18 if session.phase=="error" else 36, arcade.GOLD)
+    labels.result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    labels.result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     if session.phase == "paused":
-     button("resume", "Resume", Rect2(width * 0.35, height * 0.53, 130, 50), environment.portrait or not environment.visible or not environment.focused)
-     button("settings", "Settings", Rect2(width * 0.56, height * 0.53, 130, 50))
+     button("resume", "Resume", Rect2(width * 0.515 - 143, height * 0.53, 130, 50), environment.portrait or not environment.visible or not environment.focused)
+     button("settings", "Settings", Rect2(width * 0.515 + 13, height * 0.53, 130, 50))
     else:
-     button("retry", "Retry", Rect2(width * 0.35, height * 0.53, 130, 50))
-     button("home", "Home", Rect2(width * 0.56, height * 0.53, 130, 50))
- if labels.has("health") and not session.run.is_empty():
-  var player: Dictionary = session.run.actors[0]
-  var partner: Dictionary = session.run.actors[1]
-  labels.health.text = content.definitions[player.characterId].displayName + "  HP " + str(ceil(player.hp)) + "/" + str(player.maxHp) + "  ·  Special " + str(player.specialMeter) + "%\n" + content.definitions[partner.characterId].displayName + "  AI Partner  " + ("KO · Continue solo" if partner.hp <= 0 else "HP " + str(ceil(partner.hp)))
+     button("retry", "Retry", Rect2(width * 0.515 - 143, height * 0.53, 130, 50))
+     button("home", "Home", Rect2(width * 0.515 + 13, height * 0.53, 130, 50))
+ if labels.has("time") and not session.run.is_empty():
+  labels.time.position = Vector2(width - environment.safeInsets.right - 130,10+environment.safeInsets.top)
   labels.time.text = "%d:%02d" % [int(active_ms / 60000), int(active_ms / 1000) % 60]
-  labels.prompt.text = "" if prompt == null else {"movement": "Move with the joystick or WASD", "attack": "Light: tap to attack", "heavy": "Heavy: slower, powerful strike", "dodge": "Dodge the warning", "special": "Special ready — use your signature move"}[prompt]
-  var obstacles: Array = []
+  labels.prompt.text = "" if prompt == null or session.phase != "running" else {"movement": "Move with the joystick or WASD", "attack": "Light: tap to attack", "heavy": "Heavy: slower, powerful strike", "dodge": "Dodge up or down to evade", "special": "Special ready! Tap Special"}[prompt]
+  var obstacles: Array = [Rect2(arcade.inset,Vector2(230,92))]
   for control in controls.values():
    if control.visible: obstacles.append(control.get_rect())
   for id in labels:
@@ -234,11 +267,16 @@ var joystick_visible: bool = false
 var joystick_center: Vector2 = Vector2.ZERO
 var joystick_knob: Vector2 = Vector2.ZERO
 func _draw() -> void:
+ arcade.draw(self)
  if labels.has("go") and labels.go.visible and labels.go.text == "GO":
   var origin: Vector2 = labels.go.position + Vector2(56, 24)
   for index in range(1, GO_ARROW.size()): draw_line(origin + GO_ARROW[index - 1], origin + GO_ARROW[index], Color("f8bb54"), 3, true)
  if not joystick_visible: return
- draw_circle(joystick_center, 60, Color(0.1, 0.08, 0.15, 0.65))
+ draw_circle(joystick_center, 62, Color(0.1, 0.08, 0.15, 0.65))
  draw_arc(joystick_center, 60, 0, TAU, 48, Color("f4c85b"), 4, true)
+ for i in 4:
+  var arrow := Vector2.from_angle(i*PI/2)
+  var tip := joystick_center+arrow*52
+  draw_colored_polygon(PackedVector2Array([tip,tip-arrow*9+arrow.orthogonal()*6,tip-arrow*9-arrow.orthogonal()*6]),arcade.PAPER)
  draw_circle(joystick_knob, 26, Color("f4c85b"))
  draw_arc(joystick_knob, 26, 0, TAU, 32, Color("fff7e9"), 3, true)

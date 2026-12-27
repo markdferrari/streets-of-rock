@@ -19,7 +19,8 @@ export function auditFoundationInventory(inventory:FoundationInventory,engine:Re
 }
 
 export function verifyFoundationFiles(inventory:FoundationInventory,files:Record<string,Uint8Array>):void {
+ for(const alias of ['index.html','manifest.webmanifest',...Object.keys(files).filter(p=>p.startsWith('assets/icons/'))]){const immutable=files[`releases/${inventory.buildId}/${alias}`];if(inventory.entrypoint.startsWith('releases/')&&files[alias]&&!immutable)throw new Error('Unlisted root alias');if(files[alias]&&immutable&&hash(Buffer.from(files[alias]!))!==hash(Buffer.from(immutable)))throw new Error('Root alias differs from immutable release');}
  const listed=new Set(inventory.entries.map(e=>e.url));
  for(const entry of inventory.entries){const bytes=files[entry.url];if(!bytes)throw new Error(`Missing ${entry.url}`);if(bytes.byteLength!==entry.bytes||hash(Buffer.from(bytes))!==entry.sha256)throw new Error(`${entry.url}: digest or bytes changed`);}
- for(const name of Object.keys(files))if(!listed.has(name)&&name!=='sw.js'&&name!==`releases/${inventory.buildId}/asset-inventory.json`)throw new Error(`Unlisted shipped resource ${name}`);
+ for(const name of Object.keys(files))if(!listed.has(name)&&!['sw.js','index.html','manifest.webmanifest'].includes(name)&&!name.startsWith('assets/icons/')&&name!==`releases/${inventory.buildId}/worker.js`&&name!==`releases/${inventory.buildId}/asset-inventory.json`)throw new Error(`Unlisted shipped resource ${name}`);
 }

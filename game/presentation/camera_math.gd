@@ -44,6 +44,6 @@ static func compute(run: Dictionary, viewport: Dictionary, envelopes: Dictionary
  var anchor_height: float = desired_height if previous.is_empty() else previous.anchorHeight + (desired_height - previous.anchorHeight) * blend
  var horizontal: float = maxf(absf(min_x - anchor_x), absf(max_x - anchor_x))
  var vertical: float = maxf(absf(min_up - anchor_height * Arena.UP_Y), absf(max_up - anchor_height * Arena.UP_Y))
- var required: float = maxf(horizontal / (aspect * 0.9), vertical / 0.9)
+ var required: float = maxf(horizontal / (aspect * 0.94), vertical / 0.94)
  var half_height: float = maxf(required, previous.halfHeight + (required - previous.halfHeight) * blend) if not previous.is_empty() and previous.halfHeight > required else required
  return {"anchorX": anchor_x, "anchorDepth": 0.0, "anchorHeight": anchor_height, "halfHeight": half_height, "aspect": aspect}
