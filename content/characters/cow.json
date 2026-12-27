@@ -6,13 +6,13 @@
   "fightingStyle": "Balanced power",
   "player": {
     "maxHp": 800,
-    "moveSpeed": 3.2,
+    "moveSpeed": 4.0,
     "light": [
-      { "windupTicks": 8, "activeTicks": 6, "recoveryTicks": 14, "damage": 12, "range": 1.3, "depthTolerance": 0.45, "knockback": 0 },
-      { "windupTicks": 8, "activeTicks": 6, "recoveryTicks": 14, "damage": 14, "range": 1.3, "depthTolerance": 0.45, "knockback": 0 },
-      { "windupTicks": 11, "activeTicks": 6, "recoveryTicks": 20, "damage": 22, "range": 1.3, "depthTolerance": 0.45, "knockback": 1.2 }
+      { "windupTicks": 5, "activeTicks": 6, "recoveryTicks": 9, "damage": 12, "range": 1.3, "depthTolerance": 0.65, "knockback": 0 },
+      { "windupTicks": 5, "activeTicks": 6, "recoveryTicks": 9, "damage": 14, "range": 1.3, "depthTolerance": 0.65, "knockback": 0 },
+      { "windupTicks": 7, "activeTicks": 6, "recoveryTicks": 13, "damage": 22, "range": 1.3, "depthTolerance": 0.65, "knockback": 1.2 }
     ],
-    "heavy": { "windupTicks": 14, "activeTicks": 6, "recoveryTicks": 24, "damage": 30, "range": 1.3, "depthTolerance": 0.45, "knockback": 1.2 },
+    "heavy": { "windupTicks": 10, "activeTicks": 6, "recoveryTicks": 24, "damage": 30, "range": 1.3, "depthTolerance": 0.65, "knockback": 1.2 },
     "dodge": { "durationTicks": 18, "speed": 6, "invulnerabilityTicks": 12, "cooldownTicks": 54 },
     "special": { "kind": "areaStrike", "windupTicks": 6, "activeTicks": 6, "recoveryTicks": 21, "damage": 60, "range": 2, "depthTolerance": 2, "knockback": 1.5 }
   },

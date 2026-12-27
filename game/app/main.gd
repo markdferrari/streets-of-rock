@@ -196,6 +196,7 @@ func update_preview() -> void:
  sub.add_child(view)
  preview_instance = store.create(id)
  view.attach(preview_instance)
+ preload("res://game/presentation/ink.gd").new().apply(preview_instance)
  preview_view = view
  preview_clock = HeroClock.new()
  sample_preview(0.0)
@@ -212,7 +213,7 @@ func render(delta: float) -> void:
   world.render(session.run, last_events, viewport(), delta if session.phase == "running" else 0.0, active_clock.elapsed(now()), settings.screenShake, environment.reducedMotion)
  last_events = []
  # Retire previews before rebuilding the screen that owns them.
- var next_key: String = str([session.phase, session.selection, environment.width, environment.height, environment.safeInsets, screen.modal])
+ var next_key: String = str([session.phase, session.selection, environment.width, environment.height, environment.safeInsets, screen.modal, screen.credits_open, bridge.pwa])
  if next_key != screen.render_key: dispose_preview()
  var readiness_view: Dictionary = readiness.snapshot()
  readiness_view.diagnostics = bridge.mode == "diagnostics"
@@ -223,6 +224,7 @@ func render(delta: float) -> void:
  screen.joystick_visible = session.phase in ["running", "paused"] and not screen.modal
  screen.joystick_center = input_controller.center
  screen.joystick_knob = input_controller.knob
+ screen.arcade.pressed = input_controller.action_owners.values()
  screen.queue_redraw()
  if session.phase == "running" and not screen.modal:
   for descriptor in screen.descriptors:

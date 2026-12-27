@@ -8,7 +8,7 @@
     "dev": "godot --editor --path .",
     "typecheck": "bun run typecheck:tooling && bun run typecheck:godot",
     "test:unit": "bun run test:platform && bun run test:godot",
-    "test:e2e": "bun run test:e2e:godot && bun run test:e2e:release",
+    "test:e2e": "bun run test:e2e:godot && bun run test:e2e:release && bun run test:e2e:deploy",
     "test": "bun run test:unit && bun run test:parity && bun run test:e2e && bun run test:blender",
     "build": "bun scripts/godot/export.ts release",
     "build:test": "bun scripts/godot/export.ts test",
@@ -26,7 +26,9 @@
     "test:parity": "bun scripts/godot/parity.ts",
     "typecheck:tooling": "tsc --noEmit",
     "validate:art": "bun scripts/art/validate.ts",
-    "test:art": "bun scripts/art/test.ts"
+    "test:art": "bun scripts/art/test.ts",
+    "deploy": "bun scripts/deploy/cli.ts",
+    "test:e2e:deploy": "playwright test --config playwright.deploy.config.ts"
   },
   "dependencies": {
     "workbox-core": "7.4.1",

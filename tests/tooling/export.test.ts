@@ -1,6 +1,6 @@
 import {auditArtDelivery} from '../../scripts/art/delivery';
 import {describe,expect,it} from 'vitest';
-import {auditExportPath,buildIdentity,modeConfig,planPacks,auditOwnership,runtimeContentDefinitions,webTestFixtureFiles} from '../../scripts/godot/export';
+import {pwaManifest,auditExportPath,buildIdentity,modeConfig,planPacks,auditOwnership,runtimeContentDefinitions,webTestFixtureFiles} from '../../scripts/godot/export';
 import {startRuntime,supportsWorkletAudio,runtimeFileSizes} from '../../web/runtime-loader';
 import {auditFoundationInventory,type FoundationInventory} from '../../scripts/build-asset-inventory';
 describe('web export contract',()=>{
@@ -105,4 +105,20 @@ it('ships mobile raster installation icons with fullscreen preference and stable
  expect(manifest.icons).toEqual(expect.arrayContaining([expect.objectContaining({sizes:'192x192',type:'image/png'}),expect.objectContaining({sizes:'512x512',type:'image/png'})]));
  expect(iconFiles()).toContain('public/assets/icons/apple-touch-icon.png');
  const {readFileSync}=await import('node:fs');for(const icon of iconFiles().filter(p=>p.endsWith('.png'))){const bytes=readFileSync(icon);expect(bytes.subarray(1,4).toString()).toBe('PNG');}
+});
+
+it('produces absolute release URLs without changing root PWA identity',()=>{
+ const manifest=pwaManifest('releases/'+'a'.repeat(64));
+ expect(manifest.icons.every(icon=>icon.src.startsWith('/releases/'))).toBe(true);
+ expect(manifest).toMatchObject({id:'/',scope:'/',start_url:'/'});
+});
+
+it('propagates the pinned loader download rejection before entering its nonrejecting init wrapper',async()=>{
+ const calls:string[]=[];const engine={load:async()=>{calls.push('load');throw new Error('Required WASM unavailable');},init:async()=>{calls.push('init');},preloadFile:async()=>{},start:async()=>{}};
+ await expect(startRuntime(engine,'/releases/id/sor',['sor.pck'])).rejects.toThrow(/WASM unavailable/);expect(calls).toEqual(['load']);
+});
+
+it('ships the actor and venue shaders in every web pack',()=>{
+ const paths=['ink','outline','venue'].map(name=>'game/presentation/'+name+'.gdshader');
+ for(const mode of ['release','test','diagnostics'] as const) expect(runtimeGameScripts(paths,mode)).toEqual(paths);
 });

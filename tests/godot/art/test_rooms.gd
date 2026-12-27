@@ -162,14 +162,17 @@ func test_runtime_batches_room_geometry_by_shared_palette_without_changing_trian
   var visible_surfaces := 0
   var original_vertices := 0
   var batched_vertices := 0
+  var detail_vertices := 0
   for mesh in room.find_children("*","MeshInstance3D",true,false):
    for surface in mesh.mesh.get_surface_count():
     var arrays: Array = mesh.mesh.surface_get_arrays(surface)
     var count: int = arrays[Mesh.ARRAY_INDEX].size() if arrays[Mesh.ARRAY_INDEX]!=null and arrays[Mesh.ARRAY_INDEX].size()>0 else arrays[Mesh.ARRAY_VERTEX].size()
     if mesh.visible:
      visible_surfaces+=1
-     batched_vertices+=count
+     if mesh.name == "StageDetails": detail_vertices+=count
+     else: batched_vertices+=count
     else: original_vertices+=count
   assert_lte(visible_surfaces,3,"each room must batch shared opaque/glow surfaces")
+  assert_gt(detail_vertices,0,"each room has one visible layer of arcade scenery")
   assert_eq(batched_vertices,original_vertices,"batching preserves every source triangle")
  for instance in instances: store.release(instance)

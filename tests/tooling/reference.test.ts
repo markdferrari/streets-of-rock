@@ -27,13 +27,17 @@ import {readFileSync} from 'node:fs';import {join} from 'node:path';import {sha2
 it('committed fixtures retain pinned provenance, digests and executable frame inputs',()=>{
  const manifest=JSON.parse(readFileSync('tests/reference/manifest.json','utf8'));
  expect(manifest.referenceCommit).toBe('58137537a7d4ef992bd27e3fdf7efe92e5e2add1');expect(manifest.fixtures.length).toBeGreaterThanOrEqual(26);
- for(const [id,expected] of Object.entries(manifest.characterDigests))expect(sha256(readFileSync(`content/characters/${id}.json`))).toBe(expected);
+ const current=JSON.parse(readFileSync('tests/reference/feature-014/manifest.json','utf8'));
+ expect(Object.keys(current.characterDigests)).toEqual(Object.keys(manifest.characterDigests));
+ expect(sha256(readFileSync('content/tuning.json'))).toBe(current.tuningDigest);
+ for(const [id,expected] of Object.entries(current.characterDigests))expect(sha256(readFileSync(`content/characters/${id}.json`))).toBe(expected);
  for(const entry of manifest.fixtures){const bytes=readFileSync(join('tests/reference',entry.path));expect(sha256(bytes)).toBe(entry.sha256);const value=JSON.parse(bytes.toString());expect(validateReplay(value)).toEqual([]);expect(compare(value,structuredClone(value))).toEqual([]);}
 });
-it('feature 010 gameplay checkpoints retain the original replay inputs and bind revisions to frozen hashes',()=>{
+it.each(['010','014'])('feature %s gameplay checkpoints retain the original replay inputs and bind revisions to frozen hashes',(revision)=>{
  const baselineBytes=readFileSync('tests/reference/manifest.json'),baseline=JSON.parse(baselineBytes.toString());
- const revisions=JSON.parse(readFileSync('tests/reference/feature-010/manifest.json','utf8'));
- expect(revisions.schemaVersion).toBe(1);expect(revisions.baselineManifestSha256).toBe(sha256(baselineBytes));expect(revisions.reason).toContain('Owner requested');
+ const revisions=JSON.parse(readFileSync(`tests/reference/feature-${revision}/manifest.json`,'utf8'));
+ expect(revisions.schemaVersion).toBe(1);expect(revisions.baselineManifestSha256).toBe(sha256(baselineBytes));expect(revisions.reason).toContain(revision==='010'?'Owner requested':'Arcade revision 014');
+ if(revision==='014')expect(revisions.fixtures.map((e:any)=>e.id)).toEqual(baseline.fixtures.map((e:any)=>e.id));
  expect(new Set(revisions.fixtures.map((e:any)=>e.id)).size).toBe(revisions.fixtures.length);
  for(const entry of revisions.fixtures){
   const original=baseline.fixtures.find((e:any)=>e.id===entry.id);expect(original).toBeDefined();expect(entry.baselineSha256).toBe(original.sha256);

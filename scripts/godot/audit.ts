@@ -14,6 +14,7 @@ export function auditFoundationBuild(dir='dist',final=false,evidencePath?:string
  if(inventory.engine.version!==lock.version||inventory.engine.templateSha256!==lock.templates.sha256)throw new Error('Engine lock mismatch');
  const emitted=Object.fromEntries(actual.map(p=>[p,readFileSync(join(dir,p))]));verifyFoundationFiles(inventory,emitted);
  const engine:Record<string,string>={};for(const entry of inventory.entries)if(Object.values(stock).includes(entry.sha256))engine[entry.url]=entry.sha256;auditFoundationInventory(inventory,engine);
+ if(inventory.entrypoint.startsWith('releases/')&&!emitted[`releases/${inventory.buildId}/worker.js`]?.equals(emitted['sw.js']!))throw new Error('Immutable and root workers differ');
  const worker=emitted['sw.js']!.toString();if(!worker.includes(sha256(bytes))||!worker.includes(inventory.buildId))throw new Error('Worker-owned inventory digest or identity missing');
  const shell=emitted['index.html']!.toString();if(!shell.includes(inventory.buildId)||shell.includes(sha256(bytes)))throw new Error('Shell identity missing or circular inventory hash');
  if(!emitted[`releases/${inventory.buildId}/index.html`]?.equals(emitted['index.html']!))throw new Error('Immutable and root boot shells differ');

@@ -1,6 +1,8 @@
 # Streets of Rock — MVP Product Requirements
 
-**Version:** 2.7
+**Version:** 2.8
+
+**Arcade revision 014** supersedes conflicting earlier timing and acceptance examples for FR-009–013, FR-038, FR-040, FR-049 and FR-058. Keep the fixed stick with an 80 px capture radius and 42 px full travel. Sample facing before attacks. Neutral melee can turn toward a reachable opponent and melee startup can step slightly to align. Allow steering and Dodge during Light and Heavy recovery only. Increase player speed, shorten attack timing and tighten framing within visibility constraints. Idle enemies may separate to avoid stacking. See [014 acceptance](specs/014-arcade-overhaul/spec.md).
 
 **Status:** Agreed prototype scope; homepage, combat-view/partner, Lion/Plates and 3D scenery/enemy artwork and fighter/companion animation revisions specified, implementation acceptance pending
 
@@ -83,9 +85,9 @@ Landscape gameplay uses an always-visible fixed joystick on the left and four la
 | ID | Requirement |
 | --- | --- |
 | FR-008 | The fighter moves horizontally and along arena depth. Movement stays within walkable arena and camera bounds. There is no player-controlled jump. |
-| FR-009 | The fixed-position joystick is visible before any touch during active landscape gameplay, with an outer ring and a centred thumb knob. A touch beginning inside the ring controls movement relative to its centre, with a deadzone. The knob follows the drag up to the ring boundary; dragging beyond it continues movement at maximum input without moving the anchor. Releasing or canceling the controlling touch immediately stops movement and centres the knob. |
+| FR-009 | The fixed-position joystick is visible before any touch during active landscape gameplay, with an outer ring and a centred thumb knob. A touch starting within 80 CSS pixels of the centre controls movement. The stick ignores the first 9 pixels and reaches full speed at 42 pixels. Longer drags keep full speed and the anchor stays fixed. Releasing or canceling the controlling touch immediately stops movement and centres the knob. |
 | FR-010 | Movement and action touches work simultaneously. Buttons remain usable while the joystick is held; canceled touches cannot leave an action or movement held. |
-| FR-011 | Horizontal movement determines facing; vertical-only movement preserves facing. Attacks use the established facing direction. The fighter initially faces the direction of progression. |
+| FR-011 | Update facing from horizontal input before starting a strike. Vertical-only movement preserves facing. Neutral Light and Heavy can turn towards a nearby enemy. A short step during startup can align the strike within its normal hit window. The fighter initially faces the direction of progression. |
 | FR-012 | Repeated Light taps perform a three-hit combo with a knockback finisher. A missed continuation window resets the next Light attack to the first hit. Buffered actions must not accumulate into an uncontrolled sequence. |
 | FR-013 | Dodge moves in the current joystick direction or, with neutral input, the facing direction. It has a visible cooldown and a short invulnerability window. |
 | FR-014 | Successful damaging Light and Heavy attacks against enemies fill one special meter, capped at full. Misses, table damage, and the fighter’s Special do not fill it. At full meter, a valid Special performs the fighter’s configured effect and empties the meter once. Cow/Crow retain area damage/knockback; Lion uses FR-052 and Plates FR-053. Plates with no eligible target gives unavailable feedback without spending meter. The partner’s attacks and status do not control availability. |
@@ -94,17 +96,18 @@ Landscape gameplay uses an always-visible fixed joystick on the left and four la
 | FR-017 | Successful hits produce readable visual and sound feedback. The fighter receives brief protection after taking damage to prevent unavoidable repeated hits. |
 | FR-018 | Enemy attack coordination limits simultaneous attackers. Other enemies wait or reposition instead of all attacking at once. |
 | FR-019 | The fighter and the partner do not damage or body-block each other. Collision and avoidance must not trap either ally or prevent encounter completion. |
-| FR-038 | Heavy performs one facing-directed strike with longer startup and recovery and greater per-target damage than any individual Light hit, plus knockback on eligible enemies. It has no charge gesture, health cost, or meter cost. Starting Heavy resets the Light combo. It obeys the same range, depth, once-per-target, actionable-state, and breakable-damage rules as Light; it grants no invulnerability or recovery cancel. |
+| FR-038 | Heavy performs one facing-directed strike with longer startup and recovery and greater per-target damage than any individual Light hit, plus knockback on eligible enemies. It has no charge gesture, health cost, or meter cost. Starting Heavy resets the Light combo. It obeys the same range, depth, once-per-target, actionable-state, and breakable-damage rules as Light; it grants no invulnerability and permits Dodge during recovery. |
 | FR-039 | Show four labelled buttons in a right-hand diamond: Special above, Light left, Heavy right, and Dodge below. Light and Dodge occupy the easiest thumb-reach positions. Buttons show press feedback; Dodge shows cooldown progress and Special shows meter progress and readiness. Labels and readiness remain understandable without color, audio, or screen shake. Controls respect safe areas without overlapping each other, the HUD, or central combat warnings. |
-| FR-040 | Each action touch requests at most one action; holding or sliding between buttons does not repeat attacks or trigger another button. At most one unexpired follow-up is buffered. The latest eligible request replaces it; requests in the same input sample use Special, Dodge, Heavy, then Light priority. Unavailable requests give feedback without displacing a valid buffered request or spending resources. Actions do not interrupt active startup, execution, or recovery. Cancellation clears requests from that touch; pause, backgrounding, focus loss, portrait rotation, results, and retry clear all active and buffered inputs. Resume requires fresh input. |
+| FR-040 | Each action touch requests at most one action; holding or sliding between buttons does not repeat attacks or trigger another button. At most one unexpired follow-up is buffered. The latest eligible request replaces it; requests in the same input sample use Special, Dodge, Heavy, then Light priority. Unavailable requests give feedback without displacing a valid buffered request or spending resources. Only Dodge can interrupt Light or Heavy recovery. Startup and active frames remain committed. Cancellation clears requests from that touch; pause, backgrounding, focus loss, portrait rotation, results, and retry clear all active and buffered inputs. Resume requires fresh input. |
 
 ### Provisional control and balance values
 
 | Parameter | Starting point | Tuning intent |
 | --- | --- | --- |
-| Input buffer | 150 ms | Accept a near-timed follow-up without repeated unintended actions. |
-| Joystick deadzone | 15% of radius | Ignore small accidental finger motion. |
-| Joystick radius | 60 CSS pixels; fixed anchor | Keep the movement control visible and predictable. |
+| Input buffer | 250 ms | Accept a near-timed follow-up without repeated unintended actions. |
+| Light combo continuation | 450 ms after recovery | Allow one deliberate follow-up. |
+| Joystick deadzone | 9 CSS pixels | Ignore small accidental finger motion. |
+| Joystick radius | 60 CSS pixels visible, 80 for touch, 42 for full speed | Keep the movement control visible and predictable. |
 | Light button | 72 CSS pixels | Make the most frequent action easiest to reach. |
 | Heavy, Dodge, and Special buttons | 56 CSS pixels each | Keep secondary actions distinct and accessible. |
 | Dodge invulnerability | 200 ms | Reward deliberate evasion of telegraphed attacks. |
@@ -134,7 +137,7 @@ Combat must remain beatable with the fighter alone. The fighter’s Special has 
 | ID | Requirement |
 | --- | --- |
 | FR-048 | The AI partner pursues eligible enemies freely inside visible walkable space, without distance-only interruption or repositioning. Normal movement faces horizontal travel; depth-only movement preserves facing and attacks face targets. Visibility and normal progression follow take priority when needed; genuine obstruction alone permits recovery. Apply to either partner identity without increasing attack strength or changing knockout/solo rules. |
-| FR-049 | Present the existing room nearly full-screen with increased displayed combat-surface coverage and less unused surrounding space, while preserving room geometry, fixed camera angle, actor speeds and encounter content. Render behind overlaid controls/HUD, retain safe areas and simultaneous input, and leave central combat clear. A full-size canvas without improved room framing is insufficient. |
+| FR-049 | Present the existing room nearly full-screen with increased displayed combat-surface coverage and less unused surrounding space, while preserving room geometry, fixed camera angle and encounter content. Render behind overlaid controls/HUD, retain safe areas and simultaneous input, and leave central combat clear. A full-size canvas without improved room framing is insufficient. |
 | FR-050 | Show a prominent directional arrow plus “GO” only after the final wave clears and the next route unlocks. Keep it visible through travel until next-room entry; clear on reset/results and never show a next-room cue after final victory. Fit safe areas without covering essential controls/HUD; communicate through shape/text and support muted/reduced-motion play. |
 
 ### Lion, Plates and reusable character creation
@@ -268,16 +271,16 @@ As a casual player, I can move and fight immediately so that the game feels unde
 - **AC-001:** Given a first run, when control starts, then movement and Light prompts appear contextually without blocking play, followed by Heavy in the first encounter and Dodge/Special when relevant. Completed prompts remain completed after a normal reload when storage is available; legacy completion does not suppress the new Heavy prompt. (FR-006, NFR-008)
 - **AC-002:** Given an active joystick touch, when another finger taps Light, Heavy, Dodge, or Special, then the requested available action executes while movement input remains correctly tracked. Canceling either touch does not leave it stuck. (FR-009–012)
 - **AC-003:** Given an attack nearing recovery, when a follow-up is entered within the configured buffer, then it executes once at the next valid opportunity; expired input does not execute later. (FR-012)
-- **AC-004:** Given an enemy outside attack depth, when the fighter attacks, then it takes no damage. Given a valid overlap, that strike damages it only once. (FR-016)
+- **AC-004:** Given an enemy still outside attack depth after the approach step, when the hit window closes, then it has taken no damage from that strike. Given a valid overlap, that strike damages it only once. (FR-016)
 - **AC-005:** Given a ready dodge, when an attack overlaps its invulnerability window, then the fighter takes no damage from that attack. Repeated input during cooldown does not grant another dodge. (FR-013, FR-015)
 - **AC-006:** Given a full meter, when Special is pressed in an actionable state, then a valid fighter Special fires once and empties the meter. An incomplete meter or Plates with no eligible target causes no attack or resource loss. (FR-014–015)
 - **AC-007:** Given the fighter has just taken damage, when another hit arrives during post-hit protection, then that hit does not reduce health. (FR-017)
 
 - **AC-035:** Given active landscape gameplay before any touch, when the player views and drags the joystick, then its ring and knob are visible, the fixed anchor stays in place, the knob tracks within the ring, and release or cancellation centres it and stops movement. Touches outside the ring do not start movement. (FR-009)
-- **AC-036:** Given the fighter is actionable, when Heavy is tapped, then one slower, stronger strike occurs without health or meter cost and the next Light begins at hit one. Holding Heavy does not repeat it; its recovery cannot be canceled. (FR-012, FR-038, FR-040)
+- **AC-036:** Given the fighter is actionable, when Heavy is tapped, then one slower, stronger strike occurs without health or meter cost and the next Light begins at hit one. Holding Heavy does not repeat it. A ready Dodge can cancel its recovery. (FR-012, FR-038, FR-040)
 - **AC-037:** Given equivalent enemy targets, when Light and Heavy land or miss, then range/depth and once-per-target rules hold and only damaging enemy hits fill the capped meter. Table damage and the fighter’s Special do not refill it. Both Light and Heavy can break tables under FR-031. (FR-014, FR-016, FR-031, FR-038)
 - **AC-038:** Given either reference phone, when controls are shown with audio muted and shake disabled, then the four labels and diamond positions are clear, presses are visible, Dodge cooldown and Special readiness are understandable without color alone, and controls remain reachable within safe areas without covering combat warnings. (FR-037, FR-039, NFR-003)
-- **AC-039:** Given overlapping requests or a held/sliding action touch, when inputs are resolved, then only one action and at most one unexpired follow-up are accepted under FR-040, with no unintended repetition or recovery cancel. Cancellation removes that touch’s pending request; interruptions, results, and retry clear every pending input. (FR-010, FR-012, FR-015, FR-040, NFR-004)
+- **AC-039:** Given overlapping requests or a held/sliding action touch, when inputs are resolved, then only one action and at most one unexpired follow-up are accepted under FR-040, without unintended repetition. Only Dodge may cancel a Light or Heavy recovery. Cancellation removes that touch’s pending request; interruptions, results, and retry clear every pending input. (FR-010, FR-012, FR-015, FR-040, NFR-004)
 
 ### US-002 — Complete and replay the level with an AI partner (P1)
 

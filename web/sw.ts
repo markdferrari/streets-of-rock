@@ -8,7 +8,7 @@ if(typeof __SOR_RELEASE__!=='undefined') {
  const config=__SOR_RELEASE__,inventory=config.inventory;
  const integrity=(hex:string)=>'sha256-'+btoa(String.fromCharCode(...hex.match(/../g)!.map(s=>parseInt(s,16))));
  precacheAndRoute((self as any).__WB_MANIFEST.map((entry:any)=>({...entry,integrity:integrity(entry.revision)})));
- registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));cleanupOutdatedCaches();
+ registerRoute(new NavigationRoute(createHandlerBoundToURL(inventory.entrypoint)));cleanupOutdatedCaches();
  const worker=self as unknown as ServiceWorkerGlobalScope;let repair:Promise<unknown>=Promise.resolve();
  worker.addEventListener('message',event=>{
   const data=event.data,port=event.ports[0];if(!port)return;

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "deploymentName": "streets-of-rock",
+  "expectedAccountId": "123456789012",
+  "profile": "sor-deploy",
+  "region": "eu-west-2",
+  "hostedZoneId": "ZREPLACEWITHPUBLICZONEID",
+  "hostname": "game.example.com"
+}

@@ -16,7 +16,7 @@ var enabled: bool = false
 func down(id: int, point: Vector2) -> void:
  if not enabled: return
  released.erase(id)
- if movement_owner == null and point.distance_to(center) <= 60.0:
+ if movement_owner == null and point.distance_to(center) <= 80.0:
   movement_owner = id
   drag(id, point)
   return
@@ -31,10 +31,10 @@ func drag(id: int, point: Vector2) -> void:
   var dx: float = float(point.x) - center.x
   var dd: float = float(point.y) - center.y
   var length: float = sqrt(dx * dx + dd * dd)
-  var factor: float = 1.0 / maxf(60.0, length)
+  var factor: float = clampf((length - 9.0) / 33.0, 0.0, 1.0) / maxf(length, 0.001)
   move_x = dx * factor
   move_depth = dd * factor
-  knob = center + Vector2(move_x, move_depth) * 60.0
+  knob = center + Vector2(move_x, move_depth) * 42.0
 func up(id: int) -> void:
  if id == movement_owner:
   movement_owner = null
@@ -77,7 +77,7 @@ func key(code: int, pressed: bool, echo: bool = false) -> void:
 func frame() -> Dictionary:
  var x: float = move_x if movement_owner != null else 0.0
  var depth: float = move_depth if movement_owner != null else 0.0
- if sqrt(x * x + depth * depth) <= 0.15:
+ if sqrt(x * x + depth * depth) <= 0.001:
   x = 0.0
   depth = 0.0
  var kx: float = float(keys.has(KEY_D) or keys.has(KEY_RIGHT)) - float(keys.has(KEY_A) or keys.has(KEY_LEFT))

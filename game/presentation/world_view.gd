@@ -22,8 +22,9 @@ var errors: Array[String] = []
 var instances: Array = []
 var objects: Dictionary = {}
 var projectile_models: Dictionary = {}
-var previous_positions: Dictionary = {}
 var effects: Array = []
+var fx: Node2D
+var ink := preload("res://game/presentation/ink.gd").new()
 var camera: Camera3D
 var frame: Dictionary = {}
 var last_impact: float = -1000.0
@@ -37,6 +38,10 @@ func initialize(resource_store: RefCounted, catalogue: RefCounted) -> void:
  camera.far = 100
  add_child(camera)
  camera.current = true
+ fx = preload("res://game/presentation/combat_fx.gd").new()
+ fx.camera = camera
+ fx.envelopes = content.resources.bodyEnvelopes
+ add_child(fx)
  var light := DirectionalLight3D.new()
  light.rotation_degrees = Vector3(-40, -25, 0)
  light.light_energy = 2.0
@@ -90,6 +95,7 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
  camera.size = frame.halfHeight * 2.0
  camera.position = Vector3(frame.anchorX + offset, frame.anchorHeight + 8, 12)
  camera.look_at(Vector3(frame.anchorX + offset, frame.anchorHeight, 0))
+ fx.update(run,events,active_ms,reduced_motion)
  var current_ids: Array = run.actors.map(func(actor: Dictionary) -> Variant: return actor.id)
  for id in models.keys():
   if models[id] is EnemyView and (not id in current_ids or enemy_snapshots.get(id, {}).get("hp", 1) <= 0):
@@ -116,6 +122,7 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
     var instance: Node3D = store.create(actor.characterId)
     instances.append(instance)
     model.attach(instance)
+    ink.apply(instance)
     actor_instances[actor.id] = [instance]
    elif content.enemy_presentations.has(actor.role):
     var definition: Dictionary = content.enemy_presentations[actor.role]
@@ -131,6 +138,7 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
      store.owned.erase(rig_id)
      model.queue_free()
      return
+    ink.apply(rig)
     instances.append(rig)
     actor_instances[actor.id] = [rig]
     if actor.role == "zoner":
@@ -154,9 +162,6 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
    mesh(model, shadow, Color(0, 0, 0, 0.28), Vector3(0, 0.012, 0), true)
    models[actor.id] = model
   var model: Node3D = models[actor.id]
-  var previous: Dictionary = previous_positions.get(actor.id, actor.position)
-  var moving: bool = sqrt(pow(actor.position.x - previous.x, 2) + pow(actor.position.depth - previous.depth, 2)) > 0.001
-  previous_positions[actor.id] = actor.position.duplicate()
   if model is EnemyView:
    if actor.hp <= 0:
     if not defeat_retire_ticks.has(actor.id): defeat_retire_ticks[actor.id] = run.tick + content.enemy_presentations[actor.role].defeatHoldTicks
@@ -168,7 +173,15 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
     enemy_previous[actor.id] = enemy_snapshots.get(actor.id, actor).duplicate(true)
     enemy_ticks[actor.id] = run.tick
    enemy_snapshots[actor.id] = actor.duplicate(true)
-   if not model.apply_snapshot(actor, enemy_previous[actor.id], run.tick): errors.assign(model.errors)
+   var reaction: Dictionary = fx.recoil.get(actor.id,{})
+   var age_ms: float = active_ms - reaction.get("start",-1000.0)
+   # Hold just the contact pose. A new telegraph or defeat always wins.
+   var hold: bool = not reduced_motion and actor.hp>0 and actor.action.kind=="idle" and age_ms>0 and age_ms<45 and not model.last_pose.is_empty() and not model.last_cue.visible
+   if not hold and not model.apply_snapshot(actor, enemy_previous[actor.id], run.tick): errors.assign(model.errors)
+   var lean: float = 0.0
+   if not reduced_motion and actor.hp>0 and age_ms<155:
+    lean = reaction.direction * 0.18 * sin(PI * (age_ms+33.0)/188.0)
+   model.model.rotation.x = lean * actor.facing
    model.visible = true
    continue
   model.visible = actor.hp > 0 or actor.team == "ally"
@@ -180,16 +193,32 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
    var sample: Dictionary = load("res://game/presentation/character_pose.gd").resolve(actor, content.hero_profiles[actor.characterId], motion_states[actor.id])
    hero_samples[actor.id] = sample
    model.apply_pose(Vector2(actor.position.x,actor.position.depth),int(actor.facing),sample)
+   if not reduced_motion and actor.hp>0:
+    # Local forward rotates with the fighter. Keep the origin at the feet.
+    var progress := clampf(float(run.tick-actor.action.startedTick)/maxf(1,actor.action.endTick-actor.action.startedTick),0,1)
+    var weight := 1.5 if actor.action.get("moveId") in ["heavy","light3"] else 1.0
+    match actor.action.kind:
+     "windup": model.rotation.x = -0.09 * sin(progress*PI) * weight
+     "active": model.rotation.x = 0.105 * sin(progress*PI) * weight
+     "idle": model.rotation.x = 0.10 if motion_states[actor.id].moving else 0.025
  for collection in [run.tables, run.pickups]:
   for item in collection:
    if not objects.has(item.id):
     var cylinder := CylinderMesh.new()
-    cylinder.top_radius = 0.7 if item.has("broken") else 0.15
-    cylinder.bottom_radius = 0.55 if item.has("broken") else 0.15
-    cylinder.height = 0.55 if item.has("broken") else 0.45
+    cylinder.top_radius = 0.68 if item.has("broken") else 0.15
+    cylinder.bottom_radius = 0.66 if item.has("broken") else 0.15
+    cylinder.height = 0.12 if item.has("broken") else 0.45
     cylinder.radial_segments = 8
     objects[item.id] = mesh(self, cylinder, Color("7b344e") if item.has("broken") else Color("ffc347"))
-   objects[item.id].position = Vector3(item.position.x, 0.35, item.position.depth)
+    if item.has("broken"):
+     box(objects[item.id],Vector3(0.17,0.66,0.17),Color("21192e"),Vector3(0,-0.36,0))
+     box(objects[item.id],Vector3(0.67,0.07,0.45),Color("241c32"),Vector3(0,-0.66,0))
+     var top := CylinderMesh.new()
+     top.top_radius = 0.62
+     top.bottom_radius = 0.65
+     top.height = 0.035
+     mesh(objects[item.id],top,Color("d08249"),Vector3(0,0.075,0))
+   objects[item.id].position = Vector3(item.position.x, 0.7 if item.has("broken") else 0.35, item.position.depth)
    objects[item.id].visible = not item.broken if item.has("broken") else item.available
  var projectile_ids: Array = []
  for projectile in run.projectiles:
@@ -225,7 +254,7 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
    projectile_models.erase(id)
  for event in events:
   if event.type in ["hit", "partner-hit"]: last_impact = active_ms
-  if not event.type in ["hit", "partner-hit", "enemy-warning", "roar-wave", "roar-stun", "roar-boss-impact", "headrest-hit", "headrest-release", "headrest-miss"]: continue
+  if not event.type in ["roar-wave", "roar-stun", "roar-boss-impact", "headrest-hit", "headrest-release", "headrest-miss"]: continue
   var id: Variant = event.get("actorId") if event.type in ["enemy-warning", "roar-wave", "headrest-release", "headrest-miss"] else event.get("targetId")
   if not models.has(id): continue
   var ring := TorusMesh.new()
@@ -241,6 +270,7 @@ func render(run: Dictionary, events: Array, viewport: Dictionary, delta: float, 
    effect.node.queue_free()
    effects.erase(effect)
 func clear_run_views() -> void:
+ if fx != null: fx.reset()
  for id in models.keys(): retire_actor(id)
  for id in projectile_models.keys():
   if owned_projectiles.has(id):
@@ -255,7 +285,7 @@ func clear_run_views() -> void:
  for effect in effects:
   if is_instance_valid(effect.node): effect.node.queue_free()
  effects.clear()
- for record in [previous_positions,enemy_snapshots,enemy_previous,enemy_ticks,defeat_retire_ticks,retired_enemy_ids]: record.clear()
+ for record in [enemy_snapshots,enemy_previous,enemy_ticks,defeat_retire_ticks,retired_enemy_ids]: record.clear()
  motion_states.clear()
  hero_samples.clear()
  bound_run_id = null
@@ -276,7 +306,6 @@ func retire_actor(id: int) -> void:
   models.erase(id)
  motion_states.erase(id)
  hero_samples.erase(id)
- previous_positions.erase(id)
  enemy_snapshots.erase(id)
  enemy_previous.erase(id)
  enemy_ticks.erase(id)

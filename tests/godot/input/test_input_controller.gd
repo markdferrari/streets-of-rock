@@ -37,3 +37,12 @@ func test_keyboard_freshness_cancel_geometry_and_carried_input() -> void:
  input.enabled = false
  input.down(4, Vector2(610, 270))
  assert_eq(input.frame().requests.size(), 0)
+func test_wider_capture_and_short_throw() -> void:
+ var stick := fresh()
+ stick.down(1, stick.center + Vector2(79, 0))
+ assert_eq(stick.frame().move.x, 1.0)
+ stick.drag(1, stick.center + Vector2(42, 0))
+ assert_eq(stick.frame().move.x, 1.0)
+ stick.up(1)
+ stick.down(2, stick.center + Vector2(81, 0))
+ assert_eq(stick.frame().move.x, 0.0)
